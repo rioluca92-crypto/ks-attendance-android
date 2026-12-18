@@ -1338,36 +1338,43 @@ function refreshSupervisorGPS() {
   refreshGPS();
 }
 
-// === EMPLOYEE PANELS & CAMERA ===
+// === EMPLOYEE TABS & CAMERA ===
 function setEmpNavActive(key) {
-  const map = { clock: 'uiEmpNavClock', menu: 'uiEmpNavMenu', profile: 'uiEmpNavProfile' };
+  const map = { dashboard: 'uiEmpNavClock', history: 'uiEmpNavMenu', profile: 'uiEmpNavProfile' };
   Object.entries(map).forEach(([k, id]) => {
     const btn = document.getElementById(id);
     if (!btn) return;
-    btn.className =
-      k === key
-        ? 'py-3 text-cyan-400 border-b-2 border-cyan-400'
-        : 'py-3 text-slate-400 hover:text-white';
+    btn.className = k === key
+      ? 'py-3 text-cyan-400 border-b-2 border-cyan-400'
+      : 'py-3 text-slate-400 hover:text-white';
   });
+}
+
+function showEmpTab(tab = 'dashboard') {
+  const panels = {
+    dashboard: 'uiEmpClockPanel',
+    history: 'uiEmpMenuPanel',
+    profile: 'uiEmpProfilePanel'
+  };
+  if (!panels[tab]) tab = 'dashboard';
+  Object.entries(panels).forEach(([key, id]) => {
+    const panel = document.getElementById(id);
+    if (panel) panel.classList.toggle('hidden', key !== tab);
+  });
+  setEmpNavActive(tab);
+  if (tab === 'dashboard') forceMapResize(empMap);
+  if (tab === 'history') openHistoryDrawer(true);
 }
 
 function toggleEmpPanel(panelId) {
-  const target = document.getElementById(panelId);
-  const willOpen = target?.classList.contains('hidden');
-  closeEmpPanels();
-  if (willOpen && target) {
-    target.classList.remove('hidden');
-    setEmpNavActive(panelId === 'uiEmpMenuPanel' ? 'menu' : 'profile');
-  }
+  const tab = panelId === 'uiEmpMenuPanel' ? 'history' : 'profile';
+  showEmpTab(tab);
 }
 
 function closeEmpPanels() {
-  ['uiSelfieDrawer', 'uiEmpMenuPanel', 'uiEmpProfilePanel'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.add('hidden');
-  });
-  setEmpNavActive('clock');
-  forceMapResize(empMap);
+  const drawer = document.getElementById('uiSelfieDrawer');
+  if (drawer) drawer.classList.add('hidden');
+  showEmpTab('dashboard');
 }
 
 function cancelSelfieDrawer() {
@@ -2653,13 +2660,12 @@ async function exportMyAttendancePDF() {
 
 async function openHistoryDrawer(initDates = true) {
   if (initDates) {
-    const panel = document.getElementById('uiEmpMenuPanel');
-    const wasHidden = panel?.classList.contains('hidden');
-    closeEmpPanels();
-    if (wasHidden && panel) {
-      panel.classList.remove('hidden');
-      setEmpNavActive('menu');
-    } else return;
+    const startEl = document.getElementById('uiEmpRangeStart');
+    const endEl = document.getElementById('uiEmpRangeEnd');
+    const today = getISTDateString();
+    const monthStart = `${today.slice(0, 7)}-01`;
+    if (startEl && !startEl.value) startEl.value = monthStart;
+    if (endEl && !endEl.value) endEl.value = today;
   }
 
   const listEl = document.getElementById('uiEmpHistoryList');
