@@ -20,13 +20,18 @@
       overscroll-behavior-y: contain;
       background: #0d1522;
     }
-    /* Keep the app content and sticky header below Android's system status bar. */
+    /* Reserve the Android status-bar area and keep the top bar fixed while the page scrolls. */
     body {
       --ks-statusbar-inset: max(env(safe-area-inset-top, 0px), 24px);
-      padding-top: var(--ks-statusbar-inset);
+      padding-top: calc(var(--ks-statusbar-inset) + 4rem);
     }
     body > header {
-      top: var(--ks-statusbar-inset);
+      position: fixed !important;
+      top: var(--ks-statusbar-inset) !important;
+      left: 0;
+      right: 0;
+      width: 100%;
+      z-index: 40;
     }
     #uiEmpMap {
       position: absolute;
