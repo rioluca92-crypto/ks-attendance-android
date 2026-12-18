@@ -62,9 +62,7 @@ window.addEventListener('unhandledrejection', event => {
   reportGlobalError('Async / Network Error', detail);
 });
 
-// Service workers are for the browser/PWA build only; Capacitor serves bundled native assets.
-const ksIsNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
-if ('serviceWorker' in navigator && !ksIsNativeApp) {
+if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(err => {
     console.warn('SW registration failed:', err);
   });
@@ -2470,7 +2468,7 @@ async function renderPrintableSheet(title, startDate, endDate, report, preOpened
     document.body.appendChild(wrapper);
 
     try {
-      const pdfWorker = html2pdf()
+      await html2pdf()
         .set({
           margin: [8, 8, 8, 8],
           filename: fileName,
@@ -2478,17 +2476,9 @@ async function renderPrintableSheet(title, startDate, endDate, report, preOpened
           html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
         })
-        .from(wrapper.firstElementChild);
-
-      if (window.Capacitor?.isNativePlatform?.() && typeof window.ksNativeSaveBase64 === 'function') {
-        const dataUri = await pdfWorker.outputPdf('datauristring');
-        const base64 = String(dataUri).split(',')[1] || '';
-        await window.ksNativeSaveBase64(base64, fileName, 'application/pdf');
-        showPunchToast('PDF ready to save or share.');
-      } else {
-        await pdfWorker.save();
-        showPunchToast('PDF downloaded.');
-      }
+        .from(wrapper.firstElementChild)
+        .save();
+      showPunchToast('PDF downloaded.');
       return;
     } catch (err) {
       console.warn('Direct PDF failed, falling back to print view:', err);
@@ -2599,20 +2589,6 @@ function styleOfficialSingleSheet(ws, totalRows) {
   }
 }
 
-async function saveAttendanceWorkbook(wb, fileName) {
-  if (window.Capacitor?.isNativePlatform?.() && typeof window.ksNativeSaveBase64 === 'function') {
-    const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' });
-    await window.ksNativeSaveBase64(
-      base64,
-      fileName,
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    );
-    showPunchToast('Excel file ready to save or share.');
-    return;
-  }
-  XLSX.writeFile(wb, fileName);
-}
-
 async function exportMyAttendanceReport() {
   if (typeof XLSX === 'undefined') return showPunchToast('Excel library unavailable.');
   const today = getISTDateString();
@@ -2625,7 +2601,7 @@ async function exportMyAttendanceReport() {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   styleOfficialSingleSheet(ws, rows.length);
   XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-  await saveAttendanceWorkbook(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
+  XLSX.writeFile(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportSupervisorAttendancePDF() {
@@ -2656,7 +2632,7 @@ async function exportSupervisorAttendanceXLSX() {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   styleOfficialSingleSheet(ws, rows.length);
   XLSX.utils.book_append_sheet(wb, ws, 'Supervisor Attendance');
-  await saveAttendanceWorkbook(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
+  XLSX.writeFile(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportMyAttendancePDF() {
@@ -4363,7 +4339,7 @@ async function exportSiteWorkbook() {
     addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
   });
 
-  await saveAttendanceWorkbook(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
+  XLSX.writeFile(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportCSV() {
@@ -4380,16 +4356,10 @@ async function exportCSV() {
     matrix.rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
 
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const fileName = `KS_Attendance_${startDate}_to_${endDate}.csv`;
-  if (window.Capacitor?.isNativePlatform?.() && typeof window.ksNativeSaveBlob === 'function') {
-    await window.ksNativeSaveBlob(blob, fileName, 'text/csv');
-    showPunchToast('CSV file ready to save or share.');
-    return;
-  }
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.setAttribute('download', fileName);
+  link.setAttribute('download', `KS_Attendance_${startDate}_to_${endDate}.csv`);
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
