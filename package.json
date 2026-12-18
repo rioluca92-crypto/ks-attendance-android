@@ -1,0 +1,30 @@
+{
+  "name": "ks-electro-solutions-attendance-android",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Capacitor Android wrapper for KS Electro Solutions Field & Site Attendance",
+  "scripts": {
+    "build": "vite build",
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.0.0",
+    "@capacitor/filesystem": "8.0.0",
+    "@capacitor/share": "8.0.0",
+    "@supabase/supabase-js": "2.57.4",
+    "html2pdf.js": "0.10.1",
+    "leaflet": "1.9.4",
+    "xlsx-js-style": "1.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.0.0",
+    "@capacitor/cli": "8.0.0",
+    "vite": "7.0.0",
+    "autoprefixer": "10.4.21",
+    "postcss": "8.5.6",
+    "tailwindcss": "3.4.17"
+  }
+}

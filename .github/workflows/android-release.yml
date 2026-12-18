@@ -1,0 +1,87 @@
+name: Build KS Attendance APK
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build signed Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build bundled web assets
+        run: npm run build
+
+      - name: Generate the Android project
+        run: npx cap add android
+
+      - name: Sync Capacitor plugins and assets
+        run: npx cap sync android
+
+      - name: Configure Android permissions, branding and signing
+        run: python3 scripts/configure_android.py
+
+      - name: Check release signing secrets
+        env:
+          KS_KEYSTORE_BASE64: ${{ secrets.KS_KEYSTORE_BASE64 }}
+          KS_KEYSTORE_PASSWORD: ${{ secrets.KS_KEYSTORE_PASSWORD }}
+          KS_KEY_ALIAS: ${{ secrets.KS_KEY_ALIAS }}
+          KS_KEY_PASSWORD: ${{ secrets.KS_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KS_KEYSTORE_BASE64" ] || [ -z "$KS_KEYSTORE_PASSWORD" ] || [ -z "$KS_KEY_ALIAS" ] || [ -z "$KS_KEY_PASSWORD" ]; then
+            echo "Missing Android signing secrets. Add KS_KEYSTORE_BASE64, KS_KEYSTORE_PASSWORD, KS_KEY_ALIAS and KS_KEY_PASSWORD in repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          printf '%s' "$KS_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+
+      - name: Build signed release APK
+        env:
+          KS_KEYSTORE_PASSWORD: ${{ secrets.KS_KEYSTORE_PASSWORD }}
+          KS_KEY_ALIAS: ${{ secrets.KS_KEY_ALIAS }}
+          KS_KEY_PASSWORD: ${{ secrets.KS_KEY_PASSWORD }}
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew --no-daemon assembleRelease
+
+      - name: Prepare APK
+        run: |
+          mkdir -p release-output
+          cp android/app/build/outputs/apk/release/app-release.apk "release-output/KS-Attendance-${GITHUB_REF_NAME}.apk"
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KS-Attendance-APK
+          path: release-output/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK to GitHub Releases
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: KS Attendance ${{ github.event.release.tag_name || github.ref_name }}
+          generate_release_notes: true
+          files: release-output/*.apk
