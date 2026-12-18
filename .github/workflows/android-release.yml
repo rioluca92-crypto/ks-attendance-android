@@ -1,6 +1,8 @@
 name: Build KS Attendance APK
 
 on:
+  push:
+    branches: [main]
   release:
     types: [published]
   workflow_dispatch:
@@ -10,7 +12,7 @@ permissions:
 
 jobs:
   build-apk:
-    name: Build signed Android APK
+    name: Build and publish signed Android APK
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -50,10 +52,11 @@ jobs:
           KS_KEY_PASSWORD: ${{ secrets.KS_KEY_PASSWORD }}
         run: |
           if [ -z "$KS_KEYSTORE_BASE64" ] || [ -z "$KS_KEYSTORE_PASSWORD" ] || [ -z "$KS_KEY_ALIAS" ] || [ -z "$KS_KEY_PASSWORD" ]; then
-            echo "Missing Android signing secrets. Add KS_KEYSTORE_BASE64, KS_KEYSTORE_PASSWORD, KS_KEY_ALIAS and KS_KEY_PASSWORD in repository Settings > Secrets and variables > Actions."
+            echo "Missing Android signing secrets. Check repository Settings > Secrets and variables > Actions."
             exit 1
           fi
           printf '%s' "$KS_KEYSTORE_BASE64" | base64 --decode > android/app/release-keystore.jks
+          keytool -list -keystore android/app/release-keystore.jks -alias "$KS_KEY_ALIAS" -storepass "$KS_KEYSTORE_PASSWORD" >/dev/null
 
       - name: Build signed release APK
         env:
@@ -66,9 +69,17 @@ jobs:
           ./gradlew --no-daemon assembleRelease
 
       - name: Prepare APK
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           mkdir -p release-output
-          cp android/app/build/outputs/apk/release/app-release.apk "release-output/KS-Attendance-${GITHUB_REF_NAME}.apk"
+          if [ -n "$RELEASE_TAG" ]; then
+            VERSION="$RELEASE_TAG"
+          else
+            VERSION="v1.0.$RUN_NUMBER"
+          fi
+          cp android/app/build/outputs/apk/release/app-release.apk "release-output/KS-Attendance-$VERSION.apk"
 
       - name: Upload APK build artifact
         uses: actions/upload-artifact@v4
@@ -78,10 +89,11 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish APK to GitHub Releases
-        if: github.event_name == 'release'
+      - name: Create or update GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          name: KS Attendance ${{ github.event.release.tag_name || github.ref_name }}
+          tag_name: ${{ github.event.release.tag_name || format('v1.0.{0}', github.run_number) }}
+          name: KS Attendance ${{ github.event.release.tag_name || format('v1.0.{0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           files: release-output/*.apk
