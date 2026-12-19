@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const roots = ['src', 'public'];
+const roots = ['src', 'public', 'dist', 'android/app/src/main/assets/public'].filter(path => { try { return statSync(path).isDirectory(); } catch { return false; } });
 const files = [];
 function walk(path) {
   for (const name of readdirSync(path)) {
