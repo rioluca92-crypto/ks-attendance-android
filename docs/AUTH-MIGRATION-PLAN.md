@@ -71,3 +71,41 @@ Planning and code inspection only. No live database, Auth users, PINs, RLS polic
 - App storage usage found: direct upload on online clock-in/out and offline queue sync; public URL generation; admin retention cleanup lists and deletes old objects; attendance history/report views consume stored URLs.
 - Do not make `selfies` private or remove policies until signed-URL migration, cleanup authorization and historical-image compatibility are implemented and tested.
 - Treat existing selfie URLs as exposed. Do not assume that enabling Storage RLS alone protects objects in a public bucket.
+
+## Authentication and authorization implementation inventory (2026-12-19)
+
+Reviewed the current login/startup, PIN change, offline synchronization, staff rendering/editing, and core Supabase access sites in `public/app.js`.
+
+### Confirmed operations to account for before RLS
+- `employees`: login by employee code and plaintext PIN; startup profile refresh; supervisor site roster; admin staff listing; employee lookup for attendance corrections; employee create, edit, and delete; role/site assignment.
+- `attendance_logs`: employee self-read and punch insert/update; offline punch lookup/insert/update; supervisor assigned-site read; admin day/range reports; attendance correction, insert, and delete; client-side three-year cleanup; auto-clock-out scan/update.
+- `locations`: current site/profile joins; offline geofence coordinate/radius lookup; admin list/create/edit/delete; shift and attendance-rule reads.
+- `holidays`: employee/supervisor/admin date-range reads; add/edit/delete operations.
+- Storage `selfies`: online and offline upload, public URL generation, history/report image reads, and client-side retention list/delete.
+- Local persistence: complete employee row currently stored as `ks_user`; offline punches and cleanup timestamps stored in localStorage.
+
+This is a first-pass source inventory, not yet a complete policy specification. Each query must be mapped to its caller, row scope, required role, and whether it should remain a direct client query or become a trusted server operation.
+
+### Confirmed login/session weaknesses
+- Login compares the PIN in a browser-side query.
+- `ks_user` restores a complete employee object before server revalidation.
+- UI initialization trusts the role in that restored object.
+- Profile refresh can re-fetch the full employee row.
+- Own-PIN change compares the PIN in browser memory and writes the new PIN directly.
+- Staff list displays PIN values; employee create/edit writes PIN values directly.
+- Offline sync writes attendance and uploads selfies using the current public client access path.
+- Client-side auto-clock-out and retention cleanup perform broad operations that cannot be safely granted to ordinary employee sessions.
+
+### Draft access-role model
+See [ROLE-SECURITY-MATRIX.md](./ROLE-SECURITY-MATRIX.md). It keeps existing job-role values in `employees.role` and proposes a separate protected access-role mapping for Admin, HR, Supervisor, and Employee. The matrix is a draft pending business-owner confirmation and test coverage.
+
+### Authentication design constraint
+Employee ID + PIN must remain the user-facing sign-in experience, but PIN verification and throttling must be server-side. A successful verification must establish a real Supabase Auth session; returning a trusted profile alone is not authentication. Supabase documents Admin-generated magic links/hashed tokens and client `verifyOtp` exchange, but the exact internal-identity provisioning and one-time-token flow must be validated in a non-production test before implementation. Never return the service-role key or use a client-generated role claim. Trusted access claims must be derived from protected server-side data, not user-editable metadata.
+
+### Current work status
+- [x] First-pass login, session, PIN, offline-sync, employee, attendance, location, holiday, and selfie operation inventory.
+- [x] Draft access-role matrix added.
+- [ ] Complete every query-to-role/row-scope mapping and confirm edge cases.
+- [ ] Validate the Auth one-time-session exchange and internal employee identity design in a test environment.
+- [ ] Implement additive migration files and Edge Functions only after the design passes review.
+- [ ] No live Supabase schema, Auth users, PINs, RLS, Storage policies, or production login behavior changed.
