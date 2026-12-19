@@ -33,7 +33,8 @@ let diff = '';
 try {
   diff = execFileSync('git', ['diff', '--unified=0', 'origin/main...HEAD', '--', 'src', 'public'], { encoding: 'utf8' });
 } catch {
-  console.warn('WARN: Could not compare against origin/main; changed-line PIN guard skipped.');
+  console.error('SECURITY ERROR: Could not compare against origin/main; refusing to skip the changed-line PIN guard.');
+  failed = true;
 }
 const addedLines = diff.split('\n').filter(line => line.startsWith('+') && !line.startsWith('+++'));
 const pinExposure = /pin_code|currentUser\.pin_code|localStorage\.setItem\(['"]ks_user|PIN \$\{[^}]*pin_code/i;
