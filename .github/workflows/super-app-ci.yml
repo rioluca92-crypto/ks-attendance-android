@@ -23,5 +23,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Check application JavaScript syntax
         run: node --check public/app.js
+      - name: Check client-side security baseline
+        run: node scripts/security-baseline.mjs
       - name: Build responsive web assets
         run: npm run build
