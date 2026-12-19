@@ -164,7 +164,7 @@ if not main_activity_files:
 main_activity = main_activity_files[0]
 activity = main_activity.read_text(encoding='utf-8')
 if 'KSLocationSettings' not in activity:
-    package_end = activity.find('\\n')
+    package_end = activity.find(chr(10))
     if not activity.startswith('package ') or package_end < 0:
         raise SystemExit('Could not identify MainActivity.java package declaration')
     imports = '''import android.content.Intent;
