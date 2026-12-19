@@ -2800,7 +2800,8 @@ function switchTab(panelId) {
     uiAdminLogsPanel: 'uiAdminTabLogs',
     uiAdminSitesPanel: 'uiAdminTabSites',
     uiAdminStaffPanel: 'uiAdminTabStaff',
-    uiAdminHolidaysPanel: 'uiAdminTabHolidays'
+    uiAdminHolidaysPanel: 'uiAdminTabHolidays',
+    uiAdminSuperPanel: 'uiAdminTabSuper'
   };
   Object.entries(btnMap).forEach(([pId, bId]) => {
     const btn = document.getElementById(bId);
