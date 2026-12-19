@@ -683,12 +683,15 @@
                   <input id="uiExportTo" type="date" class="w-full bg-[#0d1522] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <button type="button" onclick="exportSiteWorkbook()" class="bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs">
                   Excel Workbook (.xlsx)
                 </button>
                 <button type="button" onclick="exportCSV()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold py-2.5 rounded-xl text-xs">
                   CSV (.csv)
+                </button>
+                <button id="uiHrMasterExportBtn" type="button" onclick="exportHRMasterWorkbook()" class="sm:col-span-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold py-2.5 rounded-xl text-xs">
+                  HR &amp; Payroll Master (.xlsx)
                 </button>
               </div>
             </div>
