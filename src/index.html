@@ -610,10 +610,11 @@
 
       <!-- Left Navigation Sidebar (Desktop) / Top Tabs (Mobile) -->
       <aside class="w-full lg:w-64 shrink-0 bg-[#111927] border-b lg:border-b-0 lg:border-r border-slate-800/90 p-3 lg:p-4">
-        <nav class="grid grid-cols-4 lg:grid-cols-1 gap-1.5 text-xs font-bold">
+        <nav class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 text-xs font-bold">
           <button id="uiAdminTabLogs" type="button" onclick="switchTab('uiAdminLogsPanel')" class="flex items-center justify-center lg:justify-start gap-2.5 bg-cyan-500 text-slate-950 py-2.5 px-3 rounded-xl transition">
             <span>Dashboard</span>
           </button>
+          <button id="uiAdminTabSuper" type="button" onclick="switchTab('uiAdminSuperPanel')" class="flex items-center justify-center lg:justify-start gap-2.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 py-2.5 px-3 rounded-xl transition"><span>Super App</span></button>
           <button id="uiAdminTabSites" type="button" onclick="switchTab('uiAdminSitesPanel')" class="flex items-center justify-center lg:justify-start gap-2.5 bg-slate-800/80 text-slate-300 hover:bg-slate-800 py-2.5 px-3 rounded-xl transition">
             <span>Site Management</span>
           </button>
@@ -663,6 +664,28 @@
           </div>
         </div>
 
+        
+        <section id="uiAdminSuperPanel" class="ui-admin-panel hidden space-y-5">
+          <div class="rounded-2xl border border-cyan-500/25 bg-gradient-to-br from-[#172b43] via-[#132235] to-[#101827] p-5 space-y-2">
+            <p class="text-[10px] font-extrabold uppercase tracking-[0.2em] text-cyan-300">KS Electro Solutions</p>
+            <h2 class="text-xl font-extrabold text-white">Company Operations Hub</h2>
+            <p class="text-xs leading-relaxed text-slate-300">One workspace for workforce, projects, materials and company operations. Existing attendance tools remain available without changing their workflows.</p>
+            <span class="inline-block rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-bold text-emerald-300">Phase 1 · Module Hub</span>
+          </div>
+          <div><h3 class="text-sm font-extrabold text-white">Core Modules</h3><p class="text-[11px] text-slate-400 mt-1">Available modules open existing tools. New modules will be activated phase by phase.</p></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            <button type="button" onclick="switchTab('uiAdminStaffPanel')" class="text-left rounded-2xl border border-emerald-500/30 bg-[#161f30] p-4"><span class="text-2xl">👥</span><h3 class="text-sm font-extrabold text-white mt-2">HR &amp; Staff</h3><p class="text-[11px] text-slate-400 mt-1">Employee directory and workforce records</p><span class="text-[10px] font-bold text-emerald-300">Available · Staff Directory →</span></button>
+            <button type="button" onclick="switchTab('uiAdminSitesPanel')" class="text-left rounded-2xl border border-emerald-500/30 bg-[#161f30] p-4"><span class="text-2xl">🏗️</span><h3 class="text-sm font-extrabold text-white mt-2">Projects &amp; Sites</h3><p class="text-[11px] text-slate-400 mt-1">Current site and location management</p><span class="text-[10px] font-bold text-emerald-300">Available · Site Management →</span></button>
+            <button type="button" onclick="switchTab('uiAdminLogsPanel')" class="text-left rounded-2xl border border-emerald-500/30 bg-[#161f30] p-4"><span class="text-2xl">🕒</span><h3 class="text-sm font-extrabold text-white mt-2">Attendance &amp; Timesheets</h3><p class="text-[11px] text-slate-400 mt-1">GPS attendance, logs and existing exports</p><span class="text-[10px] font-bold text-emerald-300">Available · Attendance Dashboard →</span></button>
+            <div class="rounded-2xl border border-slate-700 bg-[#111927] p-4"><span class="text-2xl">💰</span><h3 class="text-sm font-extrabold text-white mt-2">Payroll &amp; Finance</h3><p class="text-[11px] text-slate-400 mt-1">Salary profiles, payroll processing and payslips</p><span class="text-[10px] font-bold text-amber-300">Phase 2 · Planned</span></div>
+            <div class="rounded-2xl border border-slate-700 bg-[#111927] p-4"><span class="text-2xl">📦</span><h3 class="text-sm font-extrabold text-white mt-2">Inventory &amp; Materials</h3><p class="text-[11px] text-slate-400 mt-1">Stock, cable, equipment issue/return and handover</p><span class="text-[10px] font-bold text-amber-300">Phase 3 · Planned</span></div>
+            <div class="rounded-2xl border border-slate-700 bg-[#111927] p-4"><span class="text-2xl">🧰</span><h3 class="text-sm font-extrabold text-white mt-2">Tasks &amp; Work Orders</h3><p class="text-[11px] text-slate-400 mt-1">Assignments, progress, approvals and completion</p><span class="text-[10px] font-bold text-amber-300">Phase 4 · Planned</span></div>
+            <div class="rounded-2xl border border-slate-700 bg-[#111927] p-4"><span class="text-2xl">🧾</span><h3 class="text-sm font-extrabold text-white mt-2">Expenses &amp; Purchase</h3><p class="text-[11px] text-slate-400 mt-1">Expense claims, purchase requests and approvals</p><span class="text-[10px] font-bold text-amber-300">Phase 5 · Planned</span></div>
+            <div class="rounded-2xl border border-slate-700 bg-[#111927] p-4"><span class="text-2xl">📁</span><h3 class="text-sm font-extrabold text-white mt-2">Documents &amp; Communication</h3><p class="text-[11px] text-slate-400 mt-1">Company files, notices and internal updates</p><span class="text-[10px] font-bold text-amber-300">Phase 6 · Planned</span></div>
+            <div class="rounded-2xl border border-slate-700 bg-[#111927] p-4"><span class="text-2xl">📊</span><h3 class="text-sm font-extrabold text-white mt-2">Reports &amp; Analytics</h3><p class="text-[11px] text-slate-400 mt-1">Cross-module dashboards and management reports</p><span class="text-[10px] font-bold text-amber-300">Phase 7 · Planned</span></div>
+          </div>
+          <div class="rounded-xl border border-amber-400/20 bg-amber-400/5 p-3 text-[11px] text-amber-100/90"><strong class="text-amber-300">Data security:</strong> Salary, bank, PAN, Aadhaar and statutory identity data must be restricted to authorized Admin/HR roles through Supabase Row Level Security. This hub does not expose or store those fields.</div>
+        </section>
         <!-- TAB 1: Dashboard / Logs & Export -->
         <div id="uiAdminLogsPanel" class="ui-admin-panel space-y-4">
           <!-- Report Export + Add/Update Side-by-Side on Desktop -->
