@@ -4410,6 +4410,100 @@ async function exportSiteWorkbook() {
   XLSX.writeFile(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
 }
 
+
+function ksHrMins(v){const m=String(v||'').match(/(\d+)h:(\d+)m/i);return m?Number(m[1])*60+Number(m[2]):0;}
+function ksHrPick(o,keys){for(const k of keys)if(o&&o[k]!=null&&o[k]!=='')return o[k];return '';}
+function ksHrAddSheet(wb,name,rows,widths){const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=widths.map(w=>({wch:w}));ws['!freeze']={xSplit:0,ySplit:1};if(ws['!ref']){const r=XLSX.utils.decode_range(ws['!ref']);for(let c=0;c<=r.e.c;c++){const a=XLSX.utils.encode_cell({r:0,c});if(ws[a])ws[a].s={font:{bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'0F4C5C'}},alignment:{wrapText:true,vertical:'center'}};}ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:0,c:r.e.c}})};}XLSX.utils.book_append_sheet(wb,ws,name);return ws;}
+async function exportHRMasterWorkbook(){
+ if(typeof XLSX==='undefined')return alert('Excel library unavailable.');
+ if(!currentUser||!isAdminRole(currentUser.role))return alert('Only Admin can export HR & Payroll data.');
+ const today=getISTDateString(),from=document.getElementById('uiExportFrom')?.value||today.slice(0,7)+'-01',to=document.getElementById('uiExportTo')?.value||today;
+ if(from>to)return alert('From Date cannot be after To Date.');
+ const btn=document.getElementById('uiHrMasterExportBtn');if(btn){btn.disabled=true;btn.innerText='Preparing HR Workbook…';}
+ try{
+  const {staffReports}=await fetchRangeReportData(from,to);
+  const [{data:logs,error:le},{data:holidays,error:he}]=await Promise.all([
+   db.from('attendance_logs').select('*, employees(full_name,emp_code,role), locations(name)').gte('work_date',from).lte('work_date',to).order('work_date',{ascending:true}),
+   db.from('holidays').select('*, locations(name)').gte('holiday_date',from).lte('holiday_date',to).order('holiday_date',{ascending:true})
+  ]);
+  if(le)throw le;if(he)throw he;
+  const wb=XLSX.utils.book_new(),periodDays=enumerateDateRange(from,to).length;
+  const gender=e=>String(ksHrPick(e,['gender'])||'Not entered');
+  const active=e=>e.is_active!==false;
+  const totalOT=staffReports.reduce((n,r)=>n+ksHrMins(r.totalOtStr),0);
+  const totalWorked=staffReports.reduce((n,r)=>n+ksHrMins(r.totalWorkedStr),0);
+  const siteMap=new Map();staffReports.forEach(r=>siteMap.set(r.siteName,(siteMap.get(r.siteName)||0)+1));
+  const dash=[['KS ELECTRO SOLUTIONS — HR & PAYROLL MASTER'],['Period',from+' to '+to],['Metric','Value'],
+   ['Total Employees',staffReports.length],['Active',staffReports.filter(r=>active(r.emp)).length],['Inactive',staffReports.filter(r=>!active(r.emp)).length],
+   ['Male',staffReports.filter(r=>gender(r.emp).toLowerCase()==='male').length],['Female',staffReports.filter(r=>gender(r.emp).toLowerCase()==='female').length],
+   ['Gender Not Entered',staffReports.filter(r=>!['male','female'].includes(gender(r.emp).toLowerCase())).length],
+   ['Present Equivalent Days',staffReports.reduce((n,r)=>n+r.presentScore,0)],['Absent / No Punch Days',staffReports.reduce((n,r)=>n+r.leaveDays,0)],
+   ['Holiday Count (employee-wise)',staffReports.reduce((n,r)=>n+r.holidayCount,0)],['Sunday Count (employee-wise)',staffReports.reduce((n,r)=>n+r.sundayCount,0)],
+   ['Worked Hours',(totalWorked/60).toFixed(2)],['Overtime Hours',(totalOT/60).toFixed(2)],
+   ['Important','No approved leave table was found; no-punch days are not approved leave.'],
+   ['Payroll note','Complete Employee Master salary inputs and verify PF/ESI eligibility and wage bases before payment.']];
+  siteMap.forEach((n,s)=>dash.push(['Employees — '+s,n]));
+  ksHrAddSheet(wb,'HR Dashboard',dash,[38,78]);
+
+  const mh=['Employee Code','Employee Name','Gender','DOB','Mobile','Address','Father / Guardian','Emergency Contact','Date of Joining','Department','Designation','Site','Status','Bank Name','Bank Account No.','IFSC','PAN','Aadhaar','UAN','ESIC Number','Salary Type (Components / Fixed Gross)','Basic','DA','HRA','Other Allowances','Fixed Gross','Custom OT Rate / Hour','PF Eligible (Yes/No)','PF Wage Base','ESI Eligible (Yes/No)','ESI Wage Base'];
+  const master=[mh];
+  staffReports.forEach(r=>{const e=r.emp;master.push([
+   e.emp_code||'',e.full_name||'',ksHrPick(e,['gender']),ksHrPick(e,['dob','date_of_birth']),ksHrPick(e,['mobile','phone','mobile_number']),
+   ksHrPick(e,['address','permanent_address']),ksHrPick(e,['father_name','guardian_name']),ksHrPick(e,['emergency_contact','emergency_phone']),
+   ksHrPick(e,['date_of_joining','joining_date','doj']),ksHrPick(e,['department']),ksHrPick(e,['designation'])||getRoleLabel(e.role),r.siteName,
+   active(e)?'Active':'Inactive',ksHrPick(e,['bank_name']),ksHrPick(e,['bank_account_no','account_number']),ksHrPick(e,['ifsc','ifsc_code']),
+   ksHrPick(e,['pan','pan_number']),ksHrPick(e,['aadhaar','aadhaar_number']),ksHrPick(e,['uan','uan_number']),ksHrPick(e,['esic_number','esi_number']),
+   ksHrPick(e,['salary_type'])||'Components',ksHrPick(e,['basic_salary','basic']),ksHrPick(e,['da','dearness_allowance']),
+   ksHrPick(e,['hra','house_rent_allowance']),ksHrPick(e,['other_allowances','allowances']),ksHrPick(e,['fixed_gross','gross_salary']),
+   ksHrPick(e,['ot_rate','custom_ot_rate']),ksHrPick(e,['pf_eligible']),ksHrPick(e,['pf_wage_base']),ksHrPick(e,['esi_eligible']),ksHrPick(e,['esi_wage_base'])
+  ]);});
+  ksHrAddSheet(wb,'Employee Master',master,[16,24,14,14,16,28,22,20,14,18,18,22,14,18,22,16,16,18,16,16,26,14,12,12,18,16,20,18,16,18,16]);
+
+  const logMap=new Map((logs||[]).map(l=>[l.employee_id+'_'+l.work_date,l]));
+  const daily=[['Date','Employee Code','Employee Name','Role','Site','Day / Occasion','Status','Clock In IST','Clock Out IST','Worked Minutes','Worked Hours','OT Minutes','OT Hours','In Lat','In Long','In Accuracy m','Out Lat','Out Long','Out Accuracy m','In Selfie URL','Out Selfie URL','System Status']];
+  staffReports.forEach(r=>r.dailyRows.forEach(d=>{const iso=d.dateStr.split('/').reverse().join('-'),l=logMap.get(r.emp.id+'_'+iso),wm=ksHrMins(d.workedStr),om=ksHrMins(d.otStr);daily.push([
+   d.dateStr,r.emp.emp_code,r.emp.full_name,getRoleLabel(r.emp.role),d.site,d.dayLabel,d.status==='Leave'?'Absent / No Punch':d.status,
+   l?.clock_in?formatISTTime12(l.clock_in):d.firstIn,l?.clock_out?formatISTTime12(l.clock_out):d.lastOut,l?.total_minutes??wm,(wm/60).toFixed(2),om,(om/60).toFixed(2),
+   l?.in_lat??'',l?.in_lng??'',l?.in_accuracy??'',l?.out_lat??'',l?.out_lng??'',l?.out_accuracy??'',l?.selfie_url||'',l?.out_selfie_url||'',l?.status||''
+  ]);}));
+  ksHrAddSheet(wb,'Daily Attendance',daily,[14,16,24,18,22,24,22,16,16,16,14,14,12,13,13,15,13,13,15,34,34,28]);
+
+  const monthly=[['Employee Code','Name','Gender','Role','Site','Period Days','Present Equivalent','Half Days','Absent / No Punch','Holidays','Sundays','App Paid Days','Worked Hours','OT Hours','Status']];
+  staffReports.forEach(r=>monthly.push([r.emp.emp_code,r.emp.full_name,gender(r.emp),getRoleLabel(r.emp.role),r.siteName,periodDays,r.presentScore,r.dailyRows.filter(d=>d.kind==='half').length,r.leaveDays,r.holidayCount,r.sundayCount,r.totalPaidDays,(ksHrMins(r.totalWorkedStr)/60).toFixed(2),(ksHrMins(r.totalOtStr)/60).toFixed(2),active(r.emp)?'Active':'Inactive']));
+  ksHrAddSheet(wb,'Monthly Attendance',monthly,[16,24,14,18,22,14,20,12,22,12,12,16,16,14,14]);
+
+  const ot=[['Date','Code','Employee','Site','Day / Occasion','OT Hours','Custom Rate / Hour','OT Amount']];
+  staffReports.forEach(r=>r.dailyRows.forEach(d=>{const m=ksHrMins(d.otStr);if(m>0){const row=ot.length+1;ot.push([d.dateStr,r.emp.emp_code,r.emp.full_name,d.site,d.dayLabel,(m/60).toFixed(2),Number(ksHrPick(r.emp,['ot_rate','custom_ot_rate'])||0),{f:'F'+row+'*G'+row}]);}}));
+  ksHrAddSheet(wb,'Overtime Register',ot,[14,16,24,22,24,14,22,18]);
+
+  const hol=[['Holiday Date','Holiday Name','Site / Scope']];(holidays||[]).forEach(h=>hol.push([h.holiday_date,h.title||'',h.locations?.name||(h.location_id?'Assigned Site':'All Sites')]));
+  ksHrAddSheet(wb,'Holiday Register',hol,[18,30,24]);
+
+  const payroll=[['Code','Name','Salary Type','Basic','DA','HRA','Allowances','Fixed Gross','Monthly Gross','Period Days','Absent Days incl. half','OT Hours','Custom OT Rate','OT Amount','Attendance Deduction','Gross Earned + OT','PF Eligible','PF Wage Base','Employee PF','Employer PF','ESI Eligible','ESI Wage Base','Employee ESI','Employer ESI','Bonus','Advance','Other Deduction','Net Pay','Employer Cost']];
+  staffReports.forEach((r,i)=>{const m=i+2,p=payroll.length+1,half=r.dailyRows.filter(d=>d.kind==='half').length,abs=r.leaveDays+half*.5,otH=ksHrMins(r.totalOtStr)/60;payroll.push([
+   r.emp.emp_code,r.emp.full_name,{f:"'Employee Master'!U"+m},{f:"'Employee Master'!V"+m},{f:"'Employee Master'!W"+m},{f:"'Employee Master'!X"+m},{f:"'Employee Master'!Y"+m},{f:"'Employee Master'!Z"+m},
+   {f:'IF(C'+p+'="Fixed Gross",H'+p+',SUM(D'+p+':G'+p+'))'},periodDays,abs,otH,{f:"'Employee Master'!AA"+m},{f:'L'+p+'*M'+p},
+   {f:'IF(J'+p+'>0,I'+p+'*K'+p+'/J'+p+',0)'},{f:'I'+p+'-O'+p+'+N'+p},
+   {f:"'Employee Master'!AB"+m},{f:"'Employee Master'!AC"+m},{f:'IF(OR(Q'+p+'="Yes",Q'+p+'=TRUE),R'+p+'*Settings!$B$2,0)'},{f:'IF(OR(Q'+p+'="Yes",Q'+p+'=TRUE),R'+p+'*Settings!$B$3,0)'},
+   {f:"'Employee Master'!AD"+m},{f:"'Employee Master'!AE"+m},{f:'IF(OR(U'+p+'="Yes",U'+p+'=TRUE),V'+p+'*Settings!$B$4,0)'},{f:'IF(OR(U'+p+'="Yes",U'+p+'=TRUE),V'+p+'*Settings!$B$5,0)'},
+   0,0,0,{f:'P'+p+'-S'+p+'-W'+p+'+Y'+p+'-Z'+p+'-AA'+p},{f:'P'+p+'+T'+p+'+X'+p}
+  ]);});
+  ksHrAddSheet(wb,'Salary Payroll',payroll,[16,24,18,12,12,12,16,16,16,12,22,12,18,16,20,20,14,16,16,16,14,16,16,16,12,12,18,18,18]);
+
+  const settings=[['Setting','Value','Notes'],['Employee PF Rate',0.12,'Editable; verify current applicability and wage base.'],['Employer PF Rate',0.12,'Editable; verify current applicability and wage base.'],['Employee ESI Rate',0.0075,'Editable; verify current applicability and wage base.'],['Employer ESI Rate',0.0325,'Editable; verify current applicability and wage base.'],['Salary Basis','Monthly','Confirmed.'],['Salary Structure','Components + Fixed Gross','Choose Components or Fixed Gross in Employee Master column U.'],['OT Rate','Custom','Enter ₹ per hour in Employee Master column AA.'],['PF / ESI','Manual eligibility and wage base','Fill Yes/No and wage base in Employee Master.'],['Attendance deduction','Monthly gross × absent days ÷ period days','Absent days = no-punch days + half days × 0.5.'],['Leave','Not connected','No approved leave register/table detected.'],['Compliance','Review before payment','Management workbook only; confirm legal rates, caps, wage bases and eligibility before payroll.']];
+  ksHrAddSheet(wb,'Settings',settings,[28,34,90]);
+
+  const pf=[['Code','Name','PF Eligible','PF Wage Base','Employee PF','Employer PF','ESI Eligible','ESI Wage Base','Employee ESI','Employer ESI']];
+  const payslip=[['Code','Name','Period','Monthly Gross','Attendance Deduction','OT Amount','Bonus','Employee PF','Employee ESI','Advance','Other Deduction','Net Pay']];
+  const bank=[['Code','Name','Bank','Account No.','IFSC','Net Pay','Payment Date','UTR / Reference','Payment Status']];
+  staffReports.forEach((r,i)=>{const p=i+2;pf.push([r.emp.emp_code,r.emp.full_name,{f:"'Employee Master'!AB"+p},{f:"'Employee Master'!AC"+p},{f:"'Salary Payroll'!S"+p},{f:"'Salary Payroll'!T"+p},{f:"'Employee Master'!AD"+p},{f:"'Employee Master'!AE"+p},{f:"'Salary Payroll'!W"+p},{f:"'Salary Payroll'!X"+p}]);payslip.push([r.emp.emp_code,r.emp.full_name,from+' to '+to,{f:"'Salary Payroll'!I"+p},{f:"'Salary Payroll'!O"+p},{f:"'Salary Payroll'!N"+p},{f:"'Salary Payroll'!Y"+p},{f:"'Salary Payroll'!S"+p},{f:"'Salary Payroll'!W"+p},{f:"'Salary Payroll'!Z"+p},{f:"'Salary Payroll'!AA"+p},{f:"'Salary Payroll'!AB"+p}]);bank.push([r.emp.emp_code,r.emp.full_name,ksHrPick(r.emp,['bank_name']),ksHrPick(r.emp,['bank_account_no','account_number']),ksHrPick(r.emp,['ifsc','ifsc_code']),{f:"'Salary Payroll'!AB"+p},'','','Pending']);});
+  ksHrAddSheet(wb,'PF ESI Register',pf,[16,24,16,18,16,16,16,18,16,16]);
+  ksHrAddSheet(wb,'Payslip Register',payslip,[16,24,24,18,20,16,14,16,16,14,18,18]);
+  ksHrAddSheet(wb,'Bank Payment Register',bank,[16,24,20,24,16,18,16,26,18]);
+  XLSX.writeFile(wb,'KS_HR_Payroll_Master_'+from+'_to_'+to+'.xlsx');
+ }catch(err){console.error(err);alert('HR export failed: '+formatSupabaseOrNetworkError(err,err?.message||'Unable to prepare workbook.'));}
+ finally{if(btn){btn.disabled=false;btn.innerText='HR & Payroll Master (.xlsx)';}}
+}
 async function exportCSV() {
   const today = getISTDateString();
   const startDate = document.getElementById('uiExportFrom')?.value || `${today.slice(0, 7)}-01`;
