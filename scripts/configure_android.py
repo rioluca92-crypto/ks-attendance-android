@@ -154,3 +154,44 @@ if source.exists():
             target.unlink()
 
 print('Android manifest, app label, release signing and launcher icon configured.')
+
+
+# Expose a narrowly-scoped native bridge so the in-app Turn On Location button
+# can open Android's system Location settings (ACTION_LOCATION_SOURCE_SETTINGS).
+main_activity_files = list((APP / 'src/main/java').rglob('MainActivity.java'))
+if not main_activity_files:
+    raise SystemExit('MainActivity.java not found after npx cap add android')
+main_activity = main_activity_files[0]
+activity = main_activity.read_text(encoding='utf-8')
+if 'KSLocationSettings' not in activity:
+    package_end = activity.find('\\n')
+    if not activity.startswith('package ') or package_end < 0:
+        raise SystemExit('Could not identify MainActivity.java package declaration')
+    imports = '''import android.content.Intent;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.webkit.JavascriptInterface;
+'''
+    activity = activity[:package_end + 1] + imports + activity[package_end + 1:]
+    marker = 'extends BridgeActivity {'
+    if marker not in activity:
+        raise SystemExit('Unexpected Capacitor MainActivity template')
+    bridge_code = """
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getBridge().getWebView().addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void openLocationSettings() {
+                runOnUiThread(() -> {
+                    Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                });
+            }
+        }, "KSLocationSettings");
+    }
+"""
+    activity = activity.replace(marker, marker + bridge_code, 1)
+    main_activity.write_text(activity, encoding='utf-8')
+
