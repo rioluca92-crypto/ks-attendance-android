@@ -927,6 +927,18 @@ function bindLocationPermissionWatcher() {
 }
 
 function requestEnableLocation() {
+  // Native Android bridge opens the system-wide Location settings screen directly.
+  // The browser fallback below remains available outside the installed Android app.
+  if (/android/i.test(navigator.userAgent || '') && window.KSLocationSettings?.openLocationSettings) {
+    try {
+      window.KSLocationSettings.openLocationSettings();
+      showPunchToast('Opening device Location settings…');
+      return;
+    } catch (e) {
+      console.warn('Could not open Android Location settings:', e);
+    }
+  }
+
   bindLocationPermissionWatcher();
 
   if (!navigator.geolocation) {
