@@ -23,20 +23,20 @@ const required = [
 const missing = required.filter(fragment => !normalized.includes(fragment));
 if (missing.length) {
   console.error('AUTH MIGRATION CHECK FAILED: missing required SQL fragments:');
-  for (const fragment of missing) console.error(` - ${fragment}`);
+  for (const fragment of missing) console.error(' - ' + fragment);
   process.exit(1);
 }
 
 const forbidden = [
-  { label: 'destructive SQL operation', pattern: /\\b(drop\\s+(table|schema|column|policy)|truncate\\s+|delete\\s+from)\\b/i },
-  { label: 'modification of existing operational tables', pattern: /\\b(alter\\s+table|update|insert\\s+into|delete\\s+from)\\s+public\\.(employees|attendance_logs|locations|holidays)\\b/i },
-  { label: 'Storage policy or bucket mutation', pattern: /\\b(storage\\.objects|storage\\.buckets)\\b/i },
-  { label: 'Auth user creation or mutation', pattern: /\\b(insert\\s+into|update|delete\\s+from)\\s+auth\\.users\\b/i }
+  { label: 'destructive SQL operation', pattern: /\b(drop\s+(table|schema|column|policy)|truncate\s+|delete\s+from)\b/i },
+  { label: 'modification of existing operational tables', pattern: /\b(alter\s+table|update|insert\s+into|delete\s+from)\s+public\.(employees|attendance_logs|locations|holidays)\b/i },
+  { label: 'Storage policy or bucket mutation', pattern: /\b(storage\.objects|storage\.buckets)\b/i },
+  { label: 'Auth user creation or mutation', pattern: /\b(insert\s+into|update|delete\s+from)\s+auth\.users\b/i }
 ];
 
 for (const rule of forbidden) {
   if (rule.pattern.test(sql)) {
-    console.error(`AUTH MIGRATION CHECK FAILED: ${rule.label} detected.`);
+    console.error('AUTH MIGRATION CHECK FAILED: ' + rule.label + ' detected.');
     process.exit(1);
   }
 }
