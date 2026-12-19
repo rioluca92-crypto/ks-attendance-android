@@ -109,3 +109,14 @@ Employee ID + PIN must remain the user-facing sign-in experience, but PIN verifi
 - [ ] Validate the Auth one-time-session exchange and internal employee identity design in a test environment.
 - [ ] Implement additive migration files and Edge Functions only after the design passes review.
 - [ ] No live Supabase schema, Auth users, PINs, RLS, Storage policies, or production login behavior changed.
+
+## Single-project constraint and safe testing decision (2026-12-19)
+
+The owner confirmed that the current Supabase project is the only available project. Therefore:
+- Do not test Auth user creation, synthetic-email identity provisioning, token exchange, PIN migration, RLS policies, or Storage policy changes against the live project.
+- Do not run experimental SQL or deploy experimental Edge Functions to the production project.
+- Continue repository-only work: complete the query/permission map, write reviewed additive migrations and Edge Function source, add static/automated checks, and document exact deployment steps.
+- Before any live cutover, obtain an isolated environment: preferably a separate Supabase test project; alternatively a genuinely isolated Supabase local development stack or supported preview branch. A separate schema in the same live project is not sufficient isolation for Auth identity and production data.
+- If no isolated environment can be arranged, pause before executing the Auth migration or enabling RLS. Keep the current production app and its existing login path running until safe end-to-end validation is possible.
+- Any production rollout must be separately approved by the owner after a backup/restore plan, maintenance window, rollback steps, and role-based acceptance tests are ready.
+
