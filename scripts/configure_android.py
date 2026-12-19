@@ -183,7 +183,6 @@ import android.webkit.JavascriptInterface;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        requestRequiredAppPermissions();
         getBridge().getWebView().addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void openLocationSettings() {
@@ -193,10 +192,15 @@ import android.webkit.JavascriptInterface;
                     startActivity(intent);
                 });
             }
+
+            @JavascriptInterface
+            public void requestAppPermissions() {
+                runOnUiThread(() -> requestRequiredAppPermissions());
+            }
         }, "KSLocationSettings");
     }
 
-    // Ask for the app's essential runtime permissions on first launch.
+    // Ask for essential runtime permissions after the user has authenticated.
     // Location is used for site/geofence attendance; camera is used for selfie verification.
     private void requestRequiredAppPermissions() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
