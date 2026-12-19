@@ -27,5 +27,7 @@ jobs:
         run: node --check public/app.js
       - name: Build responsive web assets
         run: npm run build
+      - name: Validate additive Auth migration design
+        run: npm run check:auth-migration
       - name: Check client-side security baseline
         run: node scripts/security-baseline.mjs
