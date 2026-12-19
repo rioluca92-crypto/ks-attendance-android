@@ -793,6 +793,10 @@ window.onload = () => {
 };
 
 async function initApp() {
+  // Ask for Android runtime permissions only after a valid session is opened.
+  if (/android/i.test(navigator.userAgent || '') && window.KSLocationSettings?.requestAppPermissions) {
+    window.KSLocationSettings.requestAppPermissions();
+  }
   document.getElementById('uiLoginScreen').classList.add('hidden');
   document.getElementById('uiLogoutBtn').classList.remove('hidden');
   updateOfflineQueueBadge();
