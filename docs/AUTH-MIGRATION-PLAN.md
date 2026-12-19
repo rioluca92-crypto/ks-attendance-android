@@ -61,3 +61,13 @@ Retain the employee-facing Employee ID + 4–6 digit PIN experience while moving
 
 ## Current release status
 Planning and code inspection only. No live database, Auth users, PINs, RLS policies or production login behavior have been changed by this document. The existing feature branch remains isolated from main.
+
+
+## Additional findings from constraint and Storage inspection (2026-12-19)
+- `employees.emp_code` has a UNIQUE constraint and `employees.id` is the primary key.
+- Existing role CHECK constraint permits: admin, supervisor, service_engineer, technician, helper, trainee, employee. Preserve these job roles; introduce HR permissions separately rather than rewriting job roles.
+- Current role counts: admin 1, supervisor 1, helper 2, trainee 1.
+- Storage RLS is enabled on `storage.objects`, but the `selfies` bucket is public and has broad public SELECT, INSERT and DELETE policies (some duplicate policies). Public bucket URLs are used by the app.
+- App storage usage found: direct upload on online clock-in/out and offline queue sync; public URL generation; admin retention cleanup lists and deletes old objects; attendance history/report views consume stored URLs.
+- Do not make `selfies` private or remove policies until signed-URL migration, cleanup authorization and historical-image compatibility are implemented and tested.
+- Treat existing selfie URLs as exposed. Do not assume that enabling Storage RLS alone protects objects in a public bucket.
