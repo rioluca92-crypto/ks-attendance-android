@@ -167,7 +167,10 @@ if 'KSLocationSettings' not in activity:
     package_end = activity.find(chr(10))
     if not activity.startswith('package ') or package_end < 0:
         raise SystemExit('Could not identify MainActivity.java package declaration')
-    imports = '''import android.content.Intent;
+    imports = '''import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.webkit.JavascriptInterface;
@@ -180,6 +183,7 @@ import android.webkit.JavascriptInterface;
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        requestRequiredAppPermissions();
         getBridge().getWebView().addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void openLocationSettings() {
@@ -190,6 +194,26 @@ import android.webkit.JavascriptInterface;
                 });
             }
         }, "KSLocationSettings");
+    }
+
+    // Ask for the app's essential runtime permissions on first launch.
+    // Location is used for site/geofence attendance; camera is used for selfie verification.
+    private void requestRequiredAppPermissions() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+
+        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+        }
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            missing.add(Manifest.permission.CAMERA);
+        }
+        if (!missing.isEmpty()) {
+            requestPermissions(missing.toArray(new String[0]), 7101);
+        }
     }
 """
     activity = activity.replace(marker, marker + bridge_code, 1)
