@@ -1255,6 +1255,28 @@ function updateSupervisorGeofenceCard(latitude, longitude, accuracy) {
   }
 }
 
+let ksEmployeeAutoGpsBound = false;
+let ksEmployeeGpsTimer = null;
+
+function startEmployeeAutoLocationRefresh() {
+  if (ksEmployeeGpsTimer) clearInterval(ksEmployeeGpsTimer);
+  const refreshIfVisible = () => {
+    const screen = document.getElementById('uiEmpScreen');
+    const panel = document.getElementById('uiEmpClockPanel');
+    if (document.visibilityState === 'visible' && screen && !screen.classList.contains('hidden') && panel && !panel.classList.contains('hidden')) {
+      refreshGPS();
+    }
+  };
+  if (!ksEmployeeAutoGpsBound) {
+    document.addEventListener('visibilitychange', refreshIfVisible);
+    window.addEventListener('pageshow', refreshIfVisible);
+    window.addEventListener('focus', refreshIfVisible);
+    ksEmployeeAutoGpsBound = true;
+  }
+  refreshIfVisible();
+  ksEmployeeGpsTimer = setInterval(refreshIfVisible, 30000);
+}
+
 function refreshGPS() {
   bindLocationPermissionWatcher();
   const statusEl = document.getElementById('uiGpsReadout');
@@ -1279,6 +1301,8 @@ function refreshGPS() {
       if (ageMs > 15000 || accuracy > 120 || accuracy === 0) {
         liveCoords = null;
         if (statusEl) statusEl.innerText = `Weak GPS (±${Math.round(accuracy)}m)`;
+        const masterGps = document.getElementById('uiEmpMasterGps');
+        if (masterGps) masterGps.innerText = `Weak GPS ±${Math.round(accuracy)}m`;
         if (inBtn) inBtn.disabled = true;
         if (outBtn && !outBtn.dataset.completedDay) outBtn.disabled = true;
         if (supInBtn) supInBtn.disabled = true;
@@ -1514,6 +1538,11 @@ async function loadEmployeeDashboard() {
   document.getElementById('uiEmpFullName').innerText = `${currentUser.full_name} (${currentUser.emp_code})`;
   document.getElementById('uiEmpShortName').innerText = `${currentUser.full_name} (${currentUser.emp_code})`;
   document.getElementById('uiEmpRoleText').innerText = `Role: ${getRoleLabel(currentUser.role)}`;
+  const masterName = String(currentUser.full_name || 'Employee').trim().split(/\s+/)[0];
+  const greet = document.getElementById('uiEmpMasterGreeting');
+  if (greet) greet.innerText = `Welcome, ${masterName}`;
+  const dateEl = document.getElementById('uiEmpMasterDate');
+  if (dateEl) dateEl.innerText = new Date().toLocaleDateString('en-IN', { timeZone: IST_TZ, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) + ' • IST';
 
   if (currentLocation) {
     const autoOut = getAutoClockOutTime(currentLocation).slice(0, 5);
@@ -1574,21 +1603,30 @@ async function loadEmployeeDashboard() {
         ? haversineMeters(liveCoords.latitude, liveCoords.longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 150)
         : false;
 
+    const masterStatus = document.getElementById('uiEmpMasterStatus');
+    const masterIn = document.getElementById('uiEmpMasterClockIn');
+    const masterOut = document.getElementById('uiEmpMasterClockOut');
+    if (masterIn) masterIn.innerText = log?.clock_in ? formatISTTime12(log.clock_in) : '--:--';
+    if (masterOut) masterOut.innerText = log?.clock_out ? formatISTTime12(log.clock_out) : '--:--';
+
     if (log) {
       if (log.clock_out) {
         document.getElementById('uiEmpTodayStatus').innerText = `Done (${formatDurationHHMM(log.total_minutes)})`;
+        if (masterStatus) { masterStatus.innerText = 'DAY COMPLETED'; masterStatus.className = 'shrink-0 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300'; }
         inBtn.classList.add('hidden');
         outBtn.classList.remove('hidden');
         outBtn.dataset.completedDay = '1';
         outBtn.disabled = true;
       } else {
         document.getElementById('uiEmpTodayStatus').innerText = `In: ${formatISTTime12(log.clock_in)}`;
+        if (masterStatus) { masterStatus.innerText = 'ON DUTY'; masterStatus.className = 'shrink-0 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-[10px] font-extrabold text-emerald-300'; }
         inBtn.classList.add('hidden');
         outBtn.classList.remove('hidden');
         outBtn.disabled = !inside;
       }
     } else {
       document.getElementById('uiEmpTodayStatus').innerText = 'Not Punched';
+      if (masterStatus) { masterStatus.innerText = 'NOT PUNCHED'; masterStatus.className = 'shrink-0 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-1 text-[10px] font-extrabold text-amber-300'; }
       inBtn.classList.remove('hidden');
       inBtn.disabled = !inside;
       outBtn.classList.add('hidden');
@@ -1615,6 +1653,12 @@ async function loadEmployeeDashboard() {
     document.getElementById('uiEmpStatPresent').innerText = presentScore;
     document.getElementById('uiEmpStatOT').innerText = formatDurationHHMM(totalOtMins);
     document.getElementById('uiEmpStatWorked').innerText = formatDurationHHMM(totalMins);
+    const masterPresent = document.getElementById('uiEmpMasterPresent');
+    const masterWorked = document.getElementById('uiEmpMasterWorked');
+    const masterOT = document.getElementById('uiEmpMasterOT');
+    if (masterPresent) masterPresent.innerText = presentScore;
+    if (masterWorked) masterWorked.innerText = formatDurationHHMM(totalMins);
+    if (masterOT) masterOT.innerText = formatDurationHHMM(totalOtMins);
   } catch (err) {
     reportGlobalError('Dashboard Network Error', formatSupabaseOrNetworkError(err, 'Unable to load dashboard data.'));
   }
