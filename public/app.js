@@ -1336,6 +1336,8 @@ function refreshGPS() {
         statusEl.className = 'text-[10px] text-emerald-400 truncate';
         statusEl.innerText = `GPS ±${Math.round(accuracy)}m`;
       }
+            const masterGps = document.getElementById('uiEmpMasterGps');
+      if (masterGps) masterGps.innerText = `GPS ACTIVE ±${Math.round(accuracy)}m`;
       updateEmployeeGeofenceCard(latitude, longitude, accuracy);
       updateSupervisorGeofenceCard(latitude, longitude, accuracy);
     },
