@@ -4367,49 +4367,87 @@ function styleSummarySheet(ws, totalRows) {
   }
 }
 
-async function exportSiteWorkbook() {
-  if (typeof XLSX === 'undefined') return alert('Excel library unavailable.');
-  const today = getISTDateString();
-  const startDate = document.getElementById('uiExportFrom')?.value || `${today.slice(0, 7)}-01`;
-  const endDate = document.getElementById('uiExportTo')?.value || today;
-  if (startDate > endDate) return alert('From Date cannot be after To Date.');
+async function ksSaveTimesheetWorkbook(wb, fileName) {
+  const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-  const { staffReports } = await fetchRangeReportData(startDate, endDate);
-  const wb = XLSX.utils.book_new();
-  const usedNames = new Set();
-
-  function addStyledSheet(rows, desiredName, styler) {
-    let base = sanitizeSheetName(desiredName, 'Sheet');
-    let candidate = base;
-    let idx = 2;
-    while (usedNames.has(candidate.toLowerCase())) {
-      const suffix = ` (${idx})`;
-      candidate = `${base.slice(0, Math.max(1, 31 - suffix.length))}${suffix}`;
-      idx += 1;
-    }
-    usedNames.add(candidate.toLowerCase());
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    if (typeof styler === 'function') styler(ws, rows.length);
-    XLSX.utils.book_append_sheet(wb, ws, candidate);
+  // The Android Capacitor loader exposes this helper to save into app cache
+  // and open the native Android share/save sheet.
+  if (typeof window.ksNativeSaveBase64 === 'function') {
+    const base64 = XLSX.write(wb, { bookType: 'xlsx', type: 'base64', compression: true });
+    if (!base64) throw new Error('Excel workbook generation returned an empty file.');
+    await window.ksNativeSaveBase64(base64, fileName, mimeType);
+    return;
   }
 
-  // Tab 1: Monthly Timesheet Matrix (Reference Sheet Format with In, Out, OT & Totals)
-  const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
-  addStyledSheet(matrix.rows, 'Monthly Timesheets', ws => styleMatrixTimesheet(ws, matrix));
-
-  // Tab 2: Consolidated All-Staff Summary
-  const summaryRows = buildSummarySheetRows(staffReports, startDate, endDate);
-  addStyledSheet(summaryRows, 'All Staff Summary', styleSummarySheet);
-
-  // Individual Staff Tabs
-  staffReports.forEach(rep => {
-    const rows = buildStaffSheetRows(rep, startDate, endDate);
-    addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
-  });
-
-  XLSX.writeFile(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
+  // Browser fallback for the web version.
+  const bytes = XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true });
+  const blob = new Blob([bytes], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 2000);
 }
 
+async function exportSiteWorkbook() {
+  if (typeof XLSX === 'undefined' || typeof XLSX.write !== 'function') {
+    return showPunchToast('Excel library unavailable. Close and reopen the app, then try again.');
+  }
+
+  try {
+    const today = getISTDateString();
+    const startDate = document.getElementById('uiExportFrom')?.value || `${today.slice(0, 7)}-01`;
+    const endDate = document.getElementById('uiExportTo')?.value || today;
+    if (startDate > endDate) return showPunchToast('From Date cannot be after To Date.');
+
+    const { staffReports } = await fetchRangeReportData(startDate, endDate);
+    const wb = XLSX.utils.book_new();
+    const usedNames = new Set();
+
+    function addStyledSheet(rows, desiredName, styler) {
+      let base = sanitizeSheetName(desiredName, 'Sheet');
+      let candidate = base;
+      let idx = 2;
+      while (usedNames.has(candidate.toLowerCase())) {
+        const suffix = ` (${idx})`;
+        candidate = `${base.slice(0, Math.max(1, 31 - suffix.length))}${suffix}`;
+        idx += 1;
+      }
+      usedNames.add(candidate.toLowerCase());
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      if (typeof styler === 'function') styler(ws, rows.length);
+      XLSX.utils.book_append_sheet(wb, ws, candidate);
+    }
+
+    // Tab 1: Monthly Timesheet Matrix (Reference Sheet Format with In, Out, OT & Totals)
+    const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
+    addStyledSheet(matrix.rows, 'Monthly Timesheets', ws => styleMatrixTimesheet(ws, matrix));
+
+    // Tab 2: Consolidated All-Staff Summary
+    const summaryRows = buildSummarySheetRows(staffReports, startDate, endDate);
+    addStyledSheet(summaryRows, 'All Staff Summary', styleSummarySheet);
+
+    // Individual Staff Tabs
+    staffReports.forEach(rep => {
+      const rows = buildStaffSheetRows(rep, startDate, endDate);
+      addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
+    });
+
+    await ksSaveTimesheetWorkbook(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
+    showPunchToast(typeof window.ksNativeSaveBase64 === 'function'
+      ? 'Excel ready. Choose Save or Share in the Android sheet.'
+      : 'Timesheet Excel download started.');
+  } catch (err) {
+    console.error('Timesheet Excel export failed:', err);
+    showPunchToast(err?.message || 'Could not generate or save the Excel timesheet.');
+  }
+}
 
 function ksHrMins(v){const m=String(v||'').match(/(\d+)h:(\d+)m/i);return m?Number(m[1])*60+Number(m[2]):0;}
 function ksHrPick(o,keys){for(const k of keys)if(o&&o[k]!=null&&o[k]!=='')return o[k];return '';}
