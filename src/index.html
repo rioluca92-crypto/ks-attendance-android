@@ -130,43 +130,58 @@
   </div>
 
   <!-- ==================== LOGIN SCREEN ==================== -->
-  <section id="uiLoginScreen" class="min-h-[calc(100vh-64px)] flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-[#161f30] border border-slate-800 rounded-2xl p-6 md:p-8 shadow-2xl">
-      <div class="flex flex-col items-center text-center pb-5 mb-5 border-b border-slate-800">
-        <div class="w-16 h-16 rounded-2xl bg-slate-900 p-1 ring-2 ring-amber-400/50 mb-3">
-          <img src="./icon-192.png" alt="KS Electro Solutions Logo" class="w-full h-full rounded-xl object-cover" />
+  <section id="uiLoginScreen" class="min-h-[100svh] flex items-center justify-center px-4 py-7 bg-slate-50">
+    <div class="w-full max-w-md overflow-hidden rounded-[2rem] bg-white border border-slate-200 shadow-[0_24px_70px_rgba(15,23,42,0.14)]">
+      <div class="relative overflow-hidden bg-slate-950 px-7 pt-9 pb-8 text-center">
+        <div class="absolute -top-20 -right-16 h-56 w-56 rounded-full bg-fuchsia-600/20 blur-3xl"></div>
+        <div class="absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-orange-500/20 blur-3xl"></div>
+        <div class="relative mx-auto mb-5 flex h-24 w-24 items-center justify-center rounded-3xl bg-white p-2 shadow-xl ring-1 ring-white/30">
+          <img src="./ks-logo.png" alt="KS Electro Solutions" class="h-full w-full object-contain" />
         </div>
-        <p class="text-[11px] font-bold uppercase tracking-widest text-amber-400">⚡ KS Electro Solutions</p>
-        <h2 class="text-xl font-extrabold text-white mt-1">Site Attendance Sign In</h2>
-        <p class="text-xs text-slate-400 mt-0.5">Electrical &amp; Field Operations Portal</p>
+        <p class="relative text-[11px] font-extrabold uppercase tracking-[0.24em] text-orange-300">KS Electro Solutions</p>
+        <h2 class="relative mt-2 text-2xl font-black tracking-tight text-white">Welcome Back</h2>
+        <p class="relative mt-1 text-sm font-medium text-slate-300">Field &amp; Site Attendance Portal</p>
+        <div class="relative mx-auto mt-5 h-1 w-20 rounded-full bg-gradient-to-r from-orange-400 to-fuchsia-500"></div>
+        <p class="relative mt-3 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">VISION OF SPARKING NATION</p>
       </div>
 
-      <div class="space-y-4">
-        <div>
-          <label for="uiLoginId" class="block text-xs font-semibold text-slate-300 mb-1.5">Employee / Staff ID</label>
-          <input id="uiLoginId" type="text" autocomplete="username" placeholder="e.g. EMP01, SUP01, ADMIN" class="w-full bg-[#0d1522] border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold uppercase text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400" />
+      <div class="px-6 pb-6 pt-7 sm:px-8">
+        <div class="mb-6">
+          <h3 class="text-lg font-extrabold text-slate-900">Sign in to your account</h3>
+          <p class="mt-1 text-xs leading-5 text-slate-500">Enter your staff ID and security PIN to continue.</p>
         </div>
 
-        <div>
-          <label for="uiLoginPin" class="block text-xs font-semibold text-slate-300 mb-1.5">Security PIN</label>
-          <div class="relative">
-            <input id="uiLoginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="4–6 digit PIN" class="w-full bg-[#0d1522] border border-slate-700 rounded-xl px-3.5 py-2.5 pr-16 text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400" />
-            <button id="uiTogglePinBtn" type="button" onclick="togglePinVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-cyan-400 hover:text-cyan-300 px-2 py-1 rounded-md bg-cyan-500/10">
-              Show
-            </button>
+        <div class="space-y-5">
+          <div>
+            <label for="uiLoginId" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">Employee / Staff ID</label>
+            <div class="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 transition focus-within:border-orange-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-orange-100">
+              <span class="mr-3 text-slate-400" aria-hidden="true">ID</span>
+              <input id="uiLoginId" type="text" autocomplete="username" placeholder="Enter your staff ID" class="min-w-0 w-full bg-transparent py-4 text-sm font-bold uppercase text-slate-900 outline-none placeholder:font-medium placeholder:normal-case placeholder:text-slate-400" />
+            </div>
           </div>
+
+          <div>
+            <label for="uiLoginPin" class="mb-2 block text-xs font-bold uppercase tracking-wider text-slate-600">Security PIN</label>
+            <div class="flex items-center rounded-2xl border border-slate-200 bg-slate-50 px-3.5 transition focus-within:border-fuchsia-400 focus-within:bg-white focus-within:ring-4 focus-within:ring-fuchsia-100">
+              <span class="mr-3 text-slate-400" aria-hidden="true">PIN</span>
+              <input id="uiLoginPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password" placeholder="Enter 4–6 digit PIN" class="min-w-0 w-full bg-transparent py-4 text-sm font-bold tracking-[0.2em] text-slate-900 outline-none placeholder:font-medium placeholder:tracking-normal placeholder:text-slate-400" />
+              <button id="uiTogglePinBtn" type="button" onclick="togglePinVisibility()" class="ml-2 rounded-lg px-3 py-2 text-xs font-extrabold text-fuchsia-700 hover:bg-fuchsia-50">Show</button>
+            </div>
+          </div>
+
+          <button type="button" onclick="login()" class="w-full rounded-2xl bg-gradient-to-r from-orange-500 to-fuchsia-600 py-4 text-sm font-extrabold tracking-wide text-white shadow-lg shadow-fuchsia-500/20 transition active:scale-[0.99]">
+            Sign In <span class="ml-1" aria-hidden="true">→</span>
+          </button>
+
+          <p id="uiLoginError" role="alert" aria-live="polite" class="min-h-[1.25rem] break-words text-center text-xs font-semibold text-rose-600"></p>
         </div>
 
-        <button type="button" onclick="login()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold py-3 rounded-xl text-sm transition shadow-lg">
-          Sign In
-        </button>
-
-        <p id="uiLoginError" class="text-xs text-rose-400 text-center min-h-[1rem] break-words"></p>
-      </div>
-
-      <div class="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
-        <span>Geofence + Selfie Verified</span>
-        <span>IST Standard</span>
+        <div class="mt-5 flex items-center justify-center gap-2 border-t border-slate-100 pt-5 text-[10px] font-semibold text-slate-500">
+          <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span>Secure Attendance Access</span>
+          <span class="text-slate-300">•</span>
+          <span>IST Standard</span>
+        </div>
       </div>
     </div>
   </section>
