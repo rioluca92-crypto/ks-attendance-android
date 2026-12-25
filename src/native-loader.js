@@ -13,23 +13,28 @@ window.XLSX = XLSX;
 window.L = L;
 window.html2pdf = html2pdf;
 
-/** Save a Base64 file into the app cache, then open Android's share/save sheet. */
+/** Save exports in the user's Documents folder, then offer Android sharing. */
 window.ksNativeSaveBase64 = async (base64, fileName, mimeType) => {
   if (!base64) throw new Error('The generated file is empty.');
   const safeName = String(fileName || 'attendance-export').replace(/[\\/:*?"<>|]/g, '_');
   const saved = await Filesystem.writeFile({
-    path: safeName,
+    path: `KS Electro Solutions/${safeName}`,
     data: base64,
-    directory: Directory.Cache,
+    directory: Directory.Documents,
     recursive: true,
     encoding: Encoding.BASE64
   });
-  await Share.share({
-    title: safeName,
-    text: 'KS Electro Solutions attendance export',
-    url: saved.uri,
-    dialogTitle: 'Save or share attendance file'
-  });
+  try {
+    await Share.share({
+      title: safeName,
+      text: 'Saved in Documents/KS Electro Solutions. You can also share this file.',
+      url: saved.uri,
+      dialogTitle: 'Share attendance file'
+    });
+  } catch (shareError) {
+    // The file is already saved; dismissing the share sheet must not undo the export.
+    console.warn('Attendance file saved; share sheet was dismissed or unavailable.', shareError);
+  }
   return saved.uri;
 };
 
