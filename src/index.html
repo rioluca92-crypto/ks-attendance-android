@@ -502,7 +502,16 @@
         </div>
 
         <div id="uiSupLogsPanel" class="ui-sup-panel hidden bg-[#161f30] border border-slate-800 rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">Today's Site Logs</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><p class="text-[10px] font-bold uppercase tracking-widest text-pink-300">Site operations</p><h3 class="text-sm font-bold text-white">Today's Crew Attendance</h3></div>
+            <span class="text-[10px] text-slate-400">Live data • IST</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupCrewCount" class="text-xl font-extrabold text-white">0</p><p class="text-[10px] text-slate-400">Assigned crew</p></div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupActiveCount" class="text-xl font-extrabold text-emerald-300">0</p><p class="text-[10px] text-slate-400">On duty</p></div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupCompleteCount" class="text-xl font-extrabold text-cyan-300">0</p><p class="text-[10px] text-slate-400">Completed</p></div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupMissingCount" class="text-xl font-extrabold text-amber-300">0</p><p class="text-[10px] text-slate-400">Not punched</p></div>
+          </div>
           <div id="uiSupSiteLogsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
         </div>
 
