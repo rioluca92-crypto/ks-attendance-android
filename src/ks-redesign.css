@@ -243,7 +243,7 @@ section[id$="Screen"]{animation:ks-screen-in .24s ease both}
   #uiEmpClockPanel,#uiEmpMenuPanel,#uiEmpProfilePanel{padding:13px!important}
   #uiSupLandingSec>[aria-label="Site crew status overview"]>div{min-height:96px;padding:12px!important}
   #uiSupLandingSec>[aria-label="Site crew status overview"]>div p:nth-child(2){font-size:1.35rem}
-  #uiSupLandingSec .lg\\:col-span-8,#uiSupLandingSec .lg\\:col-span-4{grid-column:1/-1}
+  #uiSupLandingSec [class~="lg:col-span-8"],#uiSupLandingSec [class~="lg:col-span-4"]{grid-column:1/-1}
   #uiSupScreen{padding-inline:8px!important}
   #uiAdminScreen>div>main>div:nth-child(2){grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #uiAdminScreen>div>main>div:nth-child(2)>div{min-height:94px;padding:13px!important}
