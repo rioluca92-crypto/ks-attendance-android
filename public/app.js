@@ -1435,6 +1435,14 @@ function openSelfieDrawer(punchType) {
 }
 
 function showPunchToast(text) {
+  if (isAdminRole(currentUser?.role)) {
+    const adminToast = document.getElementById('uiAdminExportToast');
+    if (adminToast) {
+      adminToast.innerText = text;
+      adminToast.classList.remove('hidden');
+      return;
+    }
+  }
   if (isSupervisorRole(currentUser?.role)) {
     const el = document.getElementById('uiSupPunchMsg');
     if (el) {
@@ -4488,6 +4496,7 @@ async function exportCSV() {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    showPunchToast('CSV download started.');
   } catch (err) {
     console.error('Attendance CSV export failed:', err);
     reportGlobalError('CSV Export Failed', formatSupabaseOrNetworkError(err, 'Could not create the CSV file.'));
