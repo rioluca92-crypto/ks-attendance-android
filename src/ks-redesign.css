@@ -1,0 +1,134 @@
+/* KS Electro Solutions — refreshed visual system (v1 upgrade foundation) */
+:root {
+  color-scheme: dark;
+  --ks-bg: #080d18;
+  --ks-surface: #111a2b;
+  --ks-surface-2: #172238;
+  --ks-line: rgba(148,163,184,.16);
+  --ks-muted: #91a0b8;
+  --ks-orange: #ff8a32;
+  --ks-pink: #ec4899;
+  --ks-cyan: #67e8f9;
+  --ks-green: #34d399;
+  --ks-radius: 20px;
+}
+html { background:var(--ks-bg); scroll-behavior:smooth; }
+body {
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(236,72,153,.11),transparent 34rem),
+    radial-gradient(ellipse at 92% 8%,rgba(255,138,50,.10),transparent 30rem),
+    var(--ks-bg) !important;
+  color:#f8fafc;
+  letter-spacing:.005em;
+}
+body > header {
+  background:rgba(9,15,28,.88) !important;
+  border-bottom:1px solid rgba(255,255,255,.09) !important;
+  box-shadow:0 12px 35px rgba(0,0,0,.24);
+  backdrop-filter:blur(22px) saturate(145%);
+}
+body > header img { box-shadow:0 0 0 1px rgba(255,138,50,.45),0 0 24px rgba(236,72,153,.18); }
+body > header h1 { letter-spacing:.09em; }
+body > header p { color:#f9a8d4 !important; }
+button {
+  min-height:36px;
+  border-radius:12px !important;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+button:active { transform:scale(.975); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:2px solid var(--ks-cyan) !important;
+  outline-offset:3px;
+}
+input,select,textarea {
+  border-color:rgba(148,163,184,.24) !important;
+  border-radius:12px !important;
+  background:rgba(7,13,25,.78) !important;
+  color:#f8fafc !important;
+  min-height:42px;
+}
+input::placeholder,textarea::placeholder { color:#64748b !important; }
+section[id$="Screen"] { animation:ks-enter .28s ease both; }
+@keyframes ks-enter { from {opacity:0;transform:translateY(7px)} to {opacity:1;transform:translateY(0)} }
+#uiLoginScreen > div {
+  position:relative;
+  overflow:hidden;
+  border:1px solid rgba(236,72,153,.24) !important;
+  border-radius:28px !important;
+  background:linear-gradient(155deg,rgba(24,34,55,.98),rgba(10,17,31,.98)) !important;
+  box-shadow:0 28px 90px rgba(0,0,0,.46),0 0 45px rgba(236,72,153,.08) !important;
+}
+#uiLoginScreen > div:before {
+  content:"";position:absolute;inset:0 0 auto;height:4px;
+  background:linear-gradient(90deg,var(--ks-orange),var(--ks-pink),#8b5cf6);
+}
+#uiLoginScreen h2 { font-size:clamp(1.35rem,5vw,1.7rem);letter-spacing:-.035em; }
+#uiLoginScreen .bg-emerald-500 { background:linear-gradient(100deg,var(--ks-orange),var(--ks-pink)) !important;color:#fff !important;box-shadow:0 10px 28px rgba(236,72,153,.22); }
+#uiLoginScreen .bg-emerald-500:hover { filter:brightness(1.08); }
+#uiEmpScreen > div {
+  background:rgba(12,20,35,.94) !important;
+  border-color:var(--ks-line) !important;
+  border-radius:26px !important;
+  box-shadow:0 25px 80px rgba(0,0,0,.28) !important;
+}
+#uiEmpScreen [class*="bg-[#161f30]"],
+#uiEmpScreen [class*="bg-[#1a2436]"],
+#uiSupScreen [class*="bg-[#161f30]"],
+#uiAdminScreen [class*="bg-[#161f30]"] {
+  background:linear-gradient(145deg,rgba(24,36,57,.96),rgba(15,24,41,.96)) !important;
+  border-color:var(--ks-line) !important;
+  border-radius:18px !important;
+  box-shadow:0 10px 28px rgba(0,0,0,.12);
+}
+#uiEmpScreen [class*="bg-[#0d1522]"],
+#uiSupScreen [class*="bg-[#0d1522]"],
+#uiAdminScreen [class*="bg-[#0d1522]"] {
+  background:rgba(7,13,25,.72) !important;
+  border-color:rgba(148,163,184,.13) !important;
+}
+#uiEmpBottomNav {
+  background:rgba(8,14,26,.94) !important;
+  border-top:1px solid rgba(255,255,255,.10) !important;
+  box-shadow:0 -12px 32px rgba(0,0,0,.22);
+  backdrop-filter:blur(20px);
+  padding-bottom:max(env(safe-area-inset-bottom),0px);
+}
+#uiEmpBottomNav button { min-height:58px; letter-spacing:.01em; }
+#uiEmpBottomNav button.text-cyan-400 { color:#f9a8d4 !important;border-color:var(--ks-pink) !important; }
+#uiEmpClockInBtn,#uiSupClockInBtn {
+  background:linear-gradient(105deg,#059669,#10b981) !important;
+  box-shadow:0 10px 28px rgba(16,185,129,.20);
+  min-height:54px;
+}
+#uiEmpClockOutBtn,#uiSupClockOutBtn {
+  background:linear-gradient(105deg,#e11d48,#fb7185) !important;
+  min-height:54px;
+}
+#uiEmpMap,#uiSupMap,#uiAdminOverviewMap { border-radius:16px; }
+#uiLocationOffBanner > div,#uiGlobalErrorBanner > div {
+  border-radius:16px !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.2);
+}
+#uiSelfieDrawer {
+  background:rgba(14,22,38,.98) !important;
+  border:1px solid rgba(236,72,153,.25) !important;
+  border-radius:24px 24px 0 0 !important;
+  box-shadow:0 -20px 65px rgba(0,0,0,.5) !important;
+  padding-bottom:max(1rem,env(safe-area-inset-bottom));
+}
+#uiSupScreen,#uiAdminScreen { color:#f8fafc; }
+#uiSupScreen .ui-sup-sec,#uiAdminScreen [id*="Panel"],#uiAdminScreen [id*="Sec"] { scroll-margin-top:6rem; }
+#uiSupScreen button.bg-cyan-500,#uiAdminScreen button.bg-cyan-500 {
+  background:linear-gradient(100deg,var(--ks-orange),var(--ks-pink)) !important;
+  color:white !important;border-color:transparent !important;
+}
+#uiSupScreen button,#uiAdminScreen button { font-weight:700; }
+#uiEmpHistoryList > *,#uiSupSiteLogsList > *,#uiSupHolidayList > * { border-radius:14px; }
+.hidden { display:none !important; }
+@media (min-width:768px) {
+  #uiEmpScreen > div { min-height:740px !important; }
+  #uiEmpBottomNav { position:sticky !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*:before,*:after { scroll-behavior:auto !important;animation-duration:.01ms !important;transition-duration:.01ms !important; }
+}
