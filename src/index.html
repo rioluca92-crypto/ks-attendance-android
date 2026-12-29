@@ -7,11 +7,10 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>KS Electro Solutions — Field &amp; Site Attendance</title>
+  <title>KS Electro Solutions — VISION OF SPARKING NATION</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
   <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * {
       -webkit-tap-highlight-color: transparent;
@@ -58,11 +57,6 @@
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: #475569; }
   </style>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
 <body class="bg-[#0d1522] text-slate-100 min-h-screen font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
@@ -75,7 +69,7 @@
       </div>
       <div class="min-w-0">
         <h1 class="text-sm md:text-base font-extrabold tracking-wide text-white truncate">KS ELECTRO SOLUTIONS</h1>
-        <p class="text-[10px] font-semibold uppercase tracking-widest text-amber-400/90 truncate">Field &amp; Site Attendance</p>
+        <p class="text-[10px] font-semibold uppercase tracking-widest text-amber-400/90 truncate">VISION OF SPARKING NATION</p>
       </div>
     </div>
 
@@ -187,6 +181,17 @@
       </div>
 
       <div id="uiEmpClockPanel" class="p-4 space-y-3.5 flex-1 overflow-y-auto">
+        <section class="rounded-2xl border border-pink-500/20 p-4 space-y-3" style="background:linear-gradient(125deg,rgba(236,72,153,.13),rgba(255,138,50,.09),rgba(17,26,43,.92))">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0"><p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-pink-300">KS ELECTRO SOLUTIONS</p><h2 id="uiEmpWelcomeName" class="text-lg font-extrabold text-white truncate mt-1">Welcome</h2><p id="uiEmpWelcomeDate" class="text-[11px] text-slate-300 mt-0.5">Today • IST</p></div>
+            <span class="rounded-xl px-2.5 py-1 text-[10px] font-bold text-amber-200 border border-amber-400/25 bg-amber-400/10">FIELD TEAM</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="rounded-xl bg-slate-950/55 border border-white/5 p-2.5"><p class="text-[9px] uppercase tracking-wide text-slate-400">Today</p><p id="uiEmpHomeTodayStatus" class="text-xs font-extrabold text-white mt-1">Not punched</p><p id="uiEmpHomeTodayTime" class="text-[10px] text-slate-400 mt-1">In -- · Out --</p></div>
+            <div class="rounded-xl bg-slate-950/55 border border-white/5 p-2.5"><p class="text-[9px] uppercase tracking-wide text-slate-400">Month present</p><p id="uiEmpHomePresent" class="text-xl font-extrabold text-emerald-300 mt-1">0</p><p class="text-[10px] text-slate-400">Paid attendance days</p></div>
+            <div class="rounded-xl bg-slate-950/55 border border-white/5 p-2.5"><p class="text-[9px] uppercase tracking-wide text-slate-400">Overtime</p><p id="uiEmpHomeOT" class="text-sm font-extrabold text-amber-300 mt-1">00h:00m</p><p class="text-[10px] text-slate-400">This month</p></div>
+          </div>
+        </section>
         <!-- Assigned Site & Geofence Card -->
         <div class="bg-[#1a2436] border border-slate-700/80 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-start justify-between gap-2">
@@ -378,7 +383,7 @@
             My Entry
           </button>
           <button type="button" onclick="setSupervisorSection('uiSupMenuSec')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
-            Crew Menu
+            Team Management
           </button>
           <button type="button" onclick="setSupervisorSection('uiSupProfileSec')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
             Profile
@@ -388,6 +393,12 @@
 
       <!-- Landing Section -->
       <div id="uiSupLandingSec" class="ui-sup-sec grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-12 grid grid-cols-2 sm:grid-cols-4 gap-2.5" aria-label="Site crew status overview">
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assigned crew</p><p id="uiSupHomeCrewCount" class="mt-1 text-2xl font-extrabold text-white">0</p><p class="text-[10px] text-slate-500">Active team members</p></div>
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">On duty</p><p id="uiSupHomeActiveCount" class="mt-1 text-2xl font-extrabold text-emerald-300">0</p><p class="text-[10px] text-slate-500">Clocked in</p></div>
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Completed</p><p id="uiSupHomeCompleteCount" class="mt-1 text-2xl font-extrabold text-cyan-300">0</p><p class="text-[10px] text-slate-500">Clocked out</p></div>
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Not punched</p><p id="uiSupHomeMissingCount" class="mt-1 text-2xl font-extrabold text-amber-300">0</p><p class="text-[10px] text-slate-500">Awaiting entry</p></div>
+        </div>
         <div class="lg:col-span-8 bg-[#161f30] border border-slate-800 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -439,7 +450,7 @@
         <div class="grid grid-cols-4 gap-2 text-xs font-bold max-w-xl">
           <button id="uiSupTabManual" type="button" onclick="switchSupMenuTab('uiSupManualPanel')" class="bg-cyan-500 text-slate-950 py-2.5 px-2 rounded-xl">Manual</button>
           <button id="uiSupTabHolidays" type="button" onclick="switchSupMenuTab('uiSupHolidaysPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">Holidays</button>
-          <button id="uiSupTabLogs" type="button" onclick="switchSupMenuTab('uiSupLogsPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">Site Logs</button>
+          <button id="uiSupTabLogs" type="button" onclick="switchSupMenuTab('uiSupLogsPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">Crew Overview</button>
           <button id="uiSupTabHistory" type="button" onclick="switchSupMenuTab('uiSupHistoryPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">My OT</button>
         </div>
 
@@ -497,7 +508,16 @@
         </div>
 
         <div id="uiSupLogsPanel" class="ui-sup-panel hidden bg-[#161f30] border border-slate-800 rounded-2xl p-5 space-y-3">
-          <h3 class="text-sm font-bold text-white">Today's Site Logs</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div><p class="text-[10px] font-bold uppercase tracking-widest text-pink-300">Site operations</p><h3 class="text-sm font-bold text-white">Today's Crew Attendance</h3></div>
+            <span class="text-[10px] text-slate-400">Live data • IST</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupCrewCount" class="text-xl font-extrabold text-white">0</p><p class="text-[10px] text-slate-400">Assigned crew</p></div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupActiveCount" class="text-xl font-extrabold text-emerald-300">0</p><p class="text-[10px] text-slate-400">On duty</p></div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupCompleteCount" class="text-xl font-extrabold text-cyan-300">0</p><p class="text-[10px] text-slate-400">Completed</p></div>
+            <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3"><p id="uiSupMissingCount" class="text-xl font-extrabold text-amber-300">0</p><p class="text-[10px] text-slate-400">Not punched</p></div>
+          </div>
           <div id="uiSupSiteLogsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
         </div>
 
@@ -559,7 +579,7 @@
     <!-- Mobile Bottom Nav for Supervisor -->
     <nav id="uiSupBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0d1522]/95 backdrop-blur border-t border-slate-800 grid grid-cols-3 text-xs font-bold">
       <button id="uiSupNavLanding" type="button" onclick="setSupervisorSection('uiSupLandingSec')" class="py-3 text-cyan-400 border-b-2 border-cyan-400">My Entry</button>
-      <button id="uiSupNavMenu" type="button" onclick="setSupervisorSection('uiSupMenuSec')" class="py-3 text-slate-400 hover:text-white">Menu</button>
+      <button id="uiSupNavMenu" type="button" onclick="setSupervisorSection('uiSupMenuSec')" class="py-3 text-slate-400 hover:text-white" >Team</button>
       <button id="uiSupNavProfile" type="button" onclick="setSupervisorSection('uiSupProfileSec')" class="py-3 text-slate-400 hover:text-white">Profile</button>
     </nav>
   </section>
@@ -591,13 +611,15 @@
         <!-- Title Row -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg md:text-xl font-extrabold text-white">Admin / Supervisor Dashboard</h2>
+            <h2 class="text-lg md:text-xl font-extrabold text-white">Admin Control Center</h2>
             <p id="uiAdminDayStatus" class="text-xs text-slate-400">Working Day</p>
           </div>
           <button type="button" onclick="loadAdminDashboard()" class="bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs shadow transition">
             ↻ Quick Sync
           </button>
         </div>
+
+        <p id="uiAdminExportToast" role="status" aria-live="polite" class="hidden rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300"></p>
 
         <!-- 5 KPI Cards Row -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -741,7 +763,7 @@
                   <option value="30">±30m</option>
                   <option value="15">±15m</option>
                 </select>
-                <input id="uiSiteRadius" type="number" value="150" placeholder="Radius (m)" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white" />
+                <input id="uiSiteRadius" type="number" min="1" max="5000" value="200" placeholder="Radius (m)" class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white" />
               </div>
             </div>
             <div class="bg-[#0d1522] border border-slate-800 rounded-xl p-3 space-y-2">
@@ -972,6 +994,6 @@
     </div>
   </div>
 
-  <script src="./app.js"></script>
+  <script type="module" src="./native-loader.js"></script>
 </body>
 </html>

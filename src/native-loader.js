@@ -6,6 +6,7 @@ import L from 'leaflet';
 import html2pdf from 'html2pdf.js';
 import 'leaflet/dist/leaflet.css';
 import './tailwind.css';
+import './ks-redesign.css';
 
 // Preserve the globals expected by the original classic attendance script.
 window.supabase = { createClient };

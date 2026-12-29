@@ -1,0 +1,256 @@
+/* KS Electro Solutions — role-based application redesign
+   Structural layout, responsive navigation, cards, hierarchy and mobile ergonomics. */
+:root{
+  color-scheme:dark;
+  --ks-bg:#080d18;--ks-panel:#101a2b;--ks-card:#142137;--ks-card-soft:#192942;
+  --ks-line:rgba(160,178,205,.15);--ks-text:#f6f8fc;--ks-muted:#9aa9bf;
+  --ks-orange:#ff923d;--ks-pink:#ed4f9b;--ks-cyan:#6bdcf0;--ks-green:#37d6a0;
+  --ks-radius:22px;--ks-shadow:0 18px 55px rgba(0,0,0,.24);
+  --ks-nav-height:72px;
+}
+*{-webkit-tap-highlight-color:transparent}
+html{background:var(--ks-bg);scroll-behavior:smooth}
+body{
+  margin:0;background:radial-gradient(ellipse at 12% 0%,rgba(237,79,155,.09),transparent 34rem),
+  radial-gradient(ellipse at 94% 8%,rgba(255,146,61,.08),transparent 30rem),var(--ks-bg)!important;
+  color:var(--ks-text);letter-spacing:.005em;padding-bottom:env(safe-area-inset-bottom);
+}
+body>header{
+  height:68px!important;top:max(env(safe-area-inset-top),24px)!important;
+  padding-inline:clamp(14px,3vw,30px)!important;background:rgba(8,14,26,.91)!important;
+  border-bottom:1px solid var(--ks-line)!important;box-shadow:0 10px 36px rgba(0,0,0,.25);
+  backdrop-filter:blur(22px) saturate(150%);
+}
+body>header img{border-radius:15px!important;box-shadow:0 0 0 1px rgba(255,146,61,.48),0 0 22px rgba(237,79,155,.18)}
+body>header h1{font-size:12px!important;letter-spacing:.13em!important}
+body>header p{font-size:9px!important;color:#f5a4cb!important;letter-spacing:.18em!important}
+body>header button{min-height:38px}
+button{min-height:40px;border-radius:13px!important;font-weight:700;transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+button:active{transform:scale(.975)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ks-cyan)!important;outline-offset:3px}
+input,select,textarea{min-height:44px;border:1px solid rgba(160,178,205,.2)!important;border-radius:13px!important;background:#0a1424!important;color:var(--ks-text)!important}
+input::placeholder,textarea::placeholder{color:#75869f!important}
+.hidden{display:none!important}
+#uiGlobalErrorBanner,#uiLocationOffBanner{position:relative;z-index:35}
+#uiGlobalErrorBanner>div,#uiLocationOffBanner>div{border-radius:17px!important;box-shadow:var(--ks-shadow)}
+section[id$="Screen"]{animation:ks-screen-in .24s ease both}
+@keyframes ks-screen-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Shared surface language */
+#uiEmpScreen [class*="rounded-2xl"],#uiSupScreen [class*="rounded-2xl"],#uiAdminScreen [class*="rounded-2xl"]{
+  border-color:var(--ks-line)!important;
+}
+#uiEmpScreen [class*="bg-[#161f30]"],#uiEmpScreen [class*="bg-[#1a2436]"],
+#uiSupScreen [class*="bg-[#161f30]"],#uiSupScreen [class*="bg-[#1a2436]"],
+#uiAdminScreen [class*="bg-[#161f30]"],#uiAdminScreen [class*="bg-[#1a2436]"]{
+  background:linear-gradient(145deg,rgba(24,39,62,.96),rgba(15,26,44,.97))!important;
+  border:1px solid var(--ks-line)!important;border-radius:var(--ks-radius)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,.14);
+}
+#uiEmpScreen [class*="bg-[#0d1522]"],#uiSupScreen [class*="bg-[#0d1522]"],#uiAdminScreen [class*="bg-[#0d1522]"]{
+  background:rgba(7,14,26,.76)!important;border-color:rgba(160,178,205,.12)!important;
+}
+#uiEmpScreen h2,#uiSupScreen h2,#uiAdminScreen h2{letter-spacing:-.035em}
+#uiEmpScreen h3,#uiSupScreen h3,#uiAdminScreen h3{letter-spacing:-.015em}
+#uiEmpScreen p,#uiSupScreen p,#uiAdminScreen p{line-height:1.45}
+#uiEmpScreen button[class*="bg-cyan-500"],#uiSupScreen button[class*="bg-cyan-500"],#uiAdminScreen button[class*="bg-cyan-500"]{
+  background:linear-gradient(105deg,var(--ks-orange),var(--ks-pink))!important;color:white!important;border:0!important;
+  box-shadow:0 8px 22px rgba(237,79,155,.17);
+}
+#uiEmpScreen button[class*="bg-emerald-500"],#uiSupScreen button[class*="bg-emerald-500"]{
+  background:linear-gradient(105deg,#0e9f78,#20c997)!important;color:#041a17!important;
+  box-shadow:0 9px 24px rgba(32,201,151,.18);
+}
+#uiEmpScreen button[class*="bg-rose-500"],#uiSupScreen button[class*="bg-rose-500"]{
+  background:linear-gradient(105deg,#d93661,#f36b86)!important;color:white!important;
+}
+#uiEmpScreen button[class*="bg-slate-800"],#uiSupScreen button[class*="bg-slate-800"],#uiAdminScreen button[class*="bg-slate-800"]{
+  border:1px solid rgba(160,178,205,.16)!important;
+}
+#uiEmpScreen button,#uiSupScreen button,#uiAdminScreen button{touch-action:manipulation}
+#uiEmpScreen [id$="Map"],#uiSupScreen [id$="Map"],#uiAdminScreen [id$="Map"]{overflow:hidden;border-radius:18px}
+
+/* Login: focused sign-in experience */
+#uiLoginScreen{min-height:calc(100dvh - 96px);padding:24px 16px 42px!important}
+#uiLoginScreen>div{
+  max-width:430px!important;padding:clamp(24px,5vw,38px)!important;position:relative;overflow:hidden;
+  border:1px solid rgba(237,79,155,.24)!important;border-radius:30px!important;
+  background:linear-gradient(155deg,#17243a,#0c1526)!important;
+  box-shadow:0 30px 90px rgba(0,0,0,.48),0 0 55px rgba(237,79,155,.07)!important;
+}
+#uiLoginScreen>div:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,var(--ks-orange),var(--ks-pink),#9365ef)}
+#uiLoginScreen h2{font-size:clamp(1.45rem,5vw,1.8rem);letter-spacing:-.04em}
+#uiLoginScreen input{min-height:50px}
+#uiLoginScreen button[onclick="login()"]{min-height:52px;background:linear-gradient(100deg,var(--ks-orange),var(--ks-pink))!important;color:white!important;box-shadow:0 12px 28px rgba(237,79,155,.22)}
+
+/* Employee app: focused mobile home with full-width desktop workspace */
+#uiEmpScreen{width:100%;padding:14px clamp(0px,2vw,22px) 28px!important}
+#uiEmpScreen>div{
+  width:100%!important;max-width:920px!important;min-height:calc(100dvh - 126px)!important;
+  margin:0 auto;border:1px solid var(--ks-line)!important;border-radius:28px!important;
+  background:rgba(10,18,32,.96)!important;box-shadow:var(--ks-shadow)!important;
+  overflow:visible!important;
+}
+#uiEmpScreen>div>div:first-child{padding:15px 22px!important;background:rgba(255,255,255,.018);border-bottom:1px solid var(--ks-line)!important}
+#uiEmpClockPanel,#uiEmpMenuPanel,#uiEmpProfilePanel{padding:clamp(15px,2.4vw,26px)!important;gap:18px!important}
+#uiEmpClockPanel>section:first-child{padding:clamp(18px,3vw,26px)!important;border-radius:24px!important;border-color:rgba(237,79,155,.25)!important}
+#uiEmpClockPanel>section:first-child h2{font-size:clamp(1.35rem,4vw,1.9rem)!important}
+#uiEmpClockPanel>section:first-child .grid{gap:10px!important}
+#uiEmpClockPanel>section:first-child .grid>div{padding:13px!important;border-radius:16px!important}
+#uiEmpClockPanel [id="uiEmpMap"]{min-height:220px}
+#uiEmpBottomNav{
+  position:sticky!important;bottom:0!important;inset-inline:auto!important;width:100%;
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;
+  padding:10px 14px max(10px,env(safe-area-inset-bottom))!important;
+  background:rgba(8,14,26,.96)!important;border-top:1px solid var(--ks-line)!important;
+  border-radius:0 0 27px 27px;backdrop-filter:blur(22px);box-shadow:0 -12px 32px rgba(0,0,0,.2);
+}
+#uiEmpBottomNav button{min-height:50px!important;padding:8px 4px!important;border:1px solid transparent!important;border-radius:14px!important;font-size:11px!important}
+#uiEmpBottomNav button.text-cyan-400{color:#ffd0e5!important;background:rgba(237,79,155,.13)!important;border-color:rgba(237,79,155,.24)!important}
+#uiEmpBottomNav button:before{display:block;font-size:16px;line-height:1.2;margin-bottom:3px}
+#uiEmpNavClock:before{content:"⌂"}#uiEmpNavMenu:before{content:"▤"}#uiEmpNavProfile:before{content:"◉"}
+#uiSelfieDrawer{background:#101b2e!important;border:1px solid rgba(237,79,155,.24)!important;border-radius:26px 26px 0 0!important;box-shadow:0 -22px 70px rgba(0,0,0,.55)!important;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+
+/* Supervisor workspace: clear identity, site-first overview and bottom navigation */
+#uiSupScreen{padding:14px clamp(10px,2vw,24px) calc(var(--ks-nav-height) + 24px)!important}
+#uiSupScreen>.max-w-7xl{max-width:1440px!important;padding:0!important;gap:20px!important}
+#uiSupScreen>.max-w-7xl>div:first-child{
+  min-height:92px;padding:20px 24px!important;border-radius:24px!important;
+  background:linear-gradient(110deg,rgba(237,79,155,.13),rgba(255,146,61,.08),rgba(20,33,55,.96))!important;
+}
+#uiSupScreen>.max-w-7xl>div:first-child span{color:#f6a7ce!important;letter-spacing:.17em}
+#uiSupLandingSec,#uiSupMenuSec,#uiSupProfileSec{gap:18px!important}
+#uiSupLandingSec>div,#uiSupMenuSec>div,#uiSupProfileSec>div{border-radius:22px!important}
+#uiSupBottomNav{
+  position:fixed!important;bottom:0!important;left:0!important;right:0!important;z-index:45!important;
+  display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;padding:9px 12px max(9px,env(safe-area-inset-bottom))!important;
+  background:rgba(8,14,26,.97)!important;border-top:1px solid var(--ks-line)!important;
+  box-shadow:0 -12px 35px rgba(0,0,0,.28);backdrop-filter:blur(22px);
+}
+#uiSupBottomNav button{min-height:50px!important;border:1px solid transparent!important;border-radius:14px!important;font-size:11px!important}
+#uiSupBottomNav button.text-cyan-400{background:rgba(237,79,155,.13)!important;color:#ffd0e5!important;border-color:rgba(237,79,155,.22)!important}
+
+/* Admin console: persistent desktop sidebar, bottom mobile navigation, content dashboard */
+#uiAdminScreen{padding:14px clamp(10px,2vw,24px) 24px!important}
+#uiAdminScreen>div{max-width:1600px;margin:0 auto;min-height:calc(100dvh - 110px)!important;gap:20px}
+#uiAdminScreen aside{
+  width:248px!important;flex:0 0 248px!important;align-self:stretch;position:sticky;top:calc(max(env(safe-area-inset-top),24px) + 84px);
+  height:calc(100dvh - 130px);min-height:540px;padding:16px!important;
+  border:1px solid var(--ks-line)!important;border-radius:24px!important;
+  background:linear-gradient(180deg,#111e32,#0c1628)!important;box-shadow:var(--ks-shadow);
+}
+#uiAdminScreen aside:before{
+  content:"KS ELECTRO SOLUTIONS  /  ADMIN";display:block;padding:10px 10px 18px;margin-bottom:10px;
+  color:#f4a4cb;font-size:9px;font-weight:900;letter-spacing:.16em;line-height:1.7;border-bottom:1px solid var(--ks-line)
+}
+#uiAdminScreen aside nav{display:flex!important;flex-direction:column;gap:8px!important}
+#uiAdminScreen aside nav button{
+  min-height:52px!important;justify-content:flex-start!important;padding:0 14px!important;
+  border:1px solid transparent!important;border-radius:15px!important;text-align:left;font-size:12px!important;
+}
+#uiAdminScreen aside nav button.bg-cyan-500{background:linear-gradient(100deg,rgba(237,79,155,.22),rgba(255,146,61,.13))!important;color:#ffd4e8!important;border-color:rgba(237,79,155,.25)!important;box-shadow:none}
+#uiAdminScreen>div>main{min-width:0;padding:clamp(12px,2vw,28px)!important;gap:22px!important}
+#uiAdminScreen>div>main>div:first-child{padding:8px 2px 18px;border-bottom:1px solid var(--ks-line)}
+#uiAdminScreen>div>main>div:first-child h2{font-size:clamp(1.35rem,2.2vw,1.9rem)!important}
+#uiAdminScreen>div>main>div:first-child button{min-height:44px!important;padding-inline:17px!important;border-radius:14px!important}
+#uiAdminScreen>div>main>div:nth-child(2){gap:12px!important}
+#uiAdminScreen>div>main>div:nth-child(2)>div{min-height:112px;padding:18px!important;border-radius:20px!important;position:relative;overflow:hidden}
+#uiAdminScreen>div>main>div:nth-child(2)>div:after{content:"";position:absolute;right:-20px;bottom:-32px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.025)}
+#uiAdminScreen .ui-admin-panel{scroll-margin-top:100px}
+#uiAdminScreen .ui-admin-panel>div,#uiAdminScreen .ui-admin-panel section{border-radius:22px!important}
+#uiAdminScreen .ui-admin-panel h3{font-size:12px!important;letter-spacing:.08em}
+#uiAdminScreen .ui-admin-panel button{min-height:43px!important}
+#uiAdminScreen #uiAdminLogsPanel{display:block}
+#uiAdminScreen #uiAdminSitesPanel,#uiAdminScreen #uiAdminStaffPanel,#uiAdminScreen #uiAdminHolidaysPanel{scroll-margin-top:90px}
+#uiAdminScreen .overflow-x-auto{border:1px solid var(--ks-line);border-radius:16px}
+#uiAdminScreen table{min-width:620px;border-collapse:separate;border-spacing:0}
+#uiAdminScreen th{position:sticky;top:0;background:#17263e;color:#cbd8e9;z-index:1}
+#uiAdminScreen td,#uiAdminScreen th{padding:11px 12px;border-bottom:1px solid var(--ks-line)}
+#uiAdminScreen aside nav button:before{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:5px;border-radius:8px;background:rgba(255,255,255,.06);font-size:14px}
+#uiAdminTabLogs:before{content:"▦"}#uiAdminTabSites:before{content:"⌖"}#uiAdminTabStaff:before{content:"♙"}#uiAdminTabHolidays:before{content:"▣"}
+
+/* Smaller screens: role navigation becomes a thumb-friendly dock */
+@media(max-width:900px){
+  body>header{height:62px!important}
+  #uiAdminScreen{padding:10px 10px 100px!important}
+  #uiAdminScreen>div{display:flex!important;flex-direction:column!important;gap:12px!important}
+  #uiAdminScreen aside{
+    position:fixed!important;z-index:46!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;
+    width:100%!important;height:auto!important;min-height:0!important;flex:0 0 auto!important;
+    padding:8px 10px max(8px,env(safe-area-inset-bottom))!important;border-radius:18px 18px 0 0!important;
+    border:0!important;border-top:1px solid var(--ks-line)!important;background:rgba(8,14,26,.97)!important;
+    box-shadow:0 -12px 36px rgba(0,0,0,.3);backdrop-filter:blur(22px)
+  }
+  #uiAdminScreen aside:before{display:none}
+  #uiAdminScreen aside nav{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px!important}
+  #uiAdminScreen aside nav button{
+    min-width:0;min-height:58px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:2px!important;
+    padding:5px 2px!important;font-size:9px!important;line-height:1.15;text-align:center!important;white-space:normal
+  }
+  #uiAdminScreen aside nav button:before{width:auto;height:auto;margin:0 0 2px;background:none;font-size:16px}
+  #uiAdminScreen>div>main{padding:8px 2px 20px!important;gap:16px!important}
+  #uiAdminScreen>div>main>div:nth-child(2){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #uiAdminScreen>div>main>div:nth-child(2)>div{min-height:94px;padding:14px!important}
+  #uiSupScreen{padding-inline:10px!important}
+  #uiSupScreen>.max-w-7xl>div:first-child{padding:16px!important}
+}
+@media(max-width:560px){
+  #uiEmpScreen{padding:0 0 12px!important}
+  #uiEmpScreen>div{min-height:calc(100dvh - 92px)!important;border-radius:0!important;border-inline:0!important}
+  #uiEmpScreen>div>div:first-child{padding:12px 15px!important}
+  #uiEmpClockPanel,#uiEmpMenuPanel,#uiEmpProfilePanel{padding:14px!important}
+  #uiEmpClockPanel>section:first-child .grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #uiEmpClockPanel>section:first-child .grid>div{padding:9px!important}
+  #uiEmpClockPanel>section:first-child .grid>div p:first-child{font-size:8px!important}
+  #uiEmpClockPanel>section:first-child .grid>div p:nth-child(2){font-size:16px!important}
+  #uiEmpBottomNav{border-radius:0!important}
+  #uiSupScreen>.max-w-7xl>div:first-child{align-items:flex-start}
+  #uiSupScreen>.max-w-7xl>div:first-child>div:last-child{display:none!important}
+  #uiAdminScreen>div>main>div:nth-child(2)>div p:nth-child(2){font-size:22px!important}
+  #uiAdminScreen .grid.grid-cols-2{gap:9px!important}
+  #uiAdminScreen input,#uiAdminScreen select{min-width:0}
+}
+@media(min-width:901px){
+  #uiEmpBottomNav{position:sticky!important}
+  #uiSupBottomNav{position:sticky!important;max-width:720px;margin:0 auto 16px;border:1px solid var(--ks-line);border-radius:18px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Role workspace refinements: make the dashboard content, not decoration, the focus. */
+#uiSupLandingSec>[aria-label="Site crew status overview"]>div{
+  min-height:108px;display:flex;flex-direction:column;justify-content:center;
+  background:linear-gradient(145deg,rgba(24,39,62,.98),rgba(12,22,38,.98));
+  box-shadow:0 10px 28px rgba(0,0,0,.16);
+}
+#uiSupLandingSec>[aria-label="Site crew status overview"]>div p:first-child{letter-spacing:.11em}
+#uiSupLandingSec>[aria-label="Site crew status overview"]>div p:nth-child(2){font-variant-numeric:tabular-nums}
+#uiSupLandingSec>div:not([aria-label]){min-width:0}
+#uiSupMenuSec .ui-sup-panel{min-width:0;scroll-margin-top:96px}
+#uiSupMenuSec #uiSupLogsPanel #uiSupSiteLogsList>div{min-height:78px}
+#uiSupMenuSec #uiSupLogsPanel #uiSupSiteLogsList>div>div{min-width:0}
+#uiSupMenuSec #uiSupLogsPanel #uiSupSiteLogsList>div p:first-child{overflow-wrap:anywhere}
+#uiAdminScreen>div>main{min-height:0}
+#uiAdminScreen .ui-admin-panel:not(.hidden){animation:ks-panel-in .18s ease both}
+@keyframes ks-panel-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#uiAdminScreen .ui-admin-panel>div{min-width:0}
+#uiAdminScreen .ui-admin-panel input,#uiAdminScreen .ui-admin-panel select{max-width:100%}
+#uiEmpScreen #uiEmpClockPanel>section:first-child{box-shadow:inset 0 1px rgba(255,255,255,.04),0 14px 35px rgba(0,0,0,.18)}
+#uiEmpScreen #uiEmpClockInBtn,#uiEmpScreen #uiEmpClockOutBtn{min-height:56px;font-size:13px;letter-spacing:.08em}
+#uiEmpScreen #uiEmpMap{border-radius:17px}
+@media(max-width:640px){
+  #uiEmpScreen{padding:8px 0 18px!important}
+  #uiEmpScreen>div{border-radius:0!important;border-inline:0!important;min-height:calc(100dvh - 112px)!important}
+  #uiEmpClockPanel,#uiEmpMenuPanel,#uiEmpProfilePanel{padding:13px!important}
+  #uiSupLandingSec>[aria-label="Site crew status overview"]>div{min-height:96px;padding:12px!important}
+  #uiSupLandingSec>[aria-label="Site crew status overview"]>div p:nth-child(2){font-size:1.35rem}
+  #uiSupLandingSec [class~="lg:col-span-8"],#uiSupLandingSec [class~="lg:col-span-4"]{grid-column:1/-1}
+  #uiSupScreen{padding-inline:8px!important}
+  #uiAdminScreen>div>main>div:nth-child(2){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #uiAdminScreen>div>main>div:nth-child(2)>div{min-height:94px;padding:13px!important}
+}
+@media(min-width:901px){
+  #uiSupBottomNav{display:none!important}
+  #uiSupScreen>.max-w-7xl{padding-inline:clamp(16px,2.2vw,34px)!important}
+  #uiAdminScreen>div>main{padding:clamp(22px,2.4vw,38px)!important}
+}
+

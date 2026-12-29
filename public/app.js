@@ -537,6 +537,7 @@ async function syncOfflineQueue() {
 
   const remaining = [];
   let synced = 0;
+  let geofenceBlocked = 0;
 
   for (const item of queue) {
     try {
@@ -546,7 +547,9 @@ async function syncOfflineQueue() {
           .select('latitude, longitude, radius_meters')
           .eq('id', item.locationId)
           .maybeSingle();
-        if (siteRow && haversineMeters(item.lat, item.lng, siteRow.latitude, siteRow.longitude) > Number(siteRow.radius_meters || 150)) {
+        if (siteRow && haversineMeters(item.lat, item.lng, siteRow.latitude, siteRow.longitude) > Number(siteRow.radius_meters || 200)) {
+          remaining.push(item);
+          geofenceBlocked += 1;
           continue;
         }
       }
@@ -622,6 +625,9 @@ async function syncOfflineQueue() {
     if (isAdminRole(currentUser?.role)) loadAdminDashboard();
     else if (isSupervisorRole(currentUser?.role)) loadSupervisorDashboard();
     else loadEmployeeDashboard();
+  }
+  if (geofenceBlocked > 0) {
+    showPunchToast(`${geofenceBlocked} offline punch(es) remain queued because their recorded location is outside the assigned site geofence.`);
   }
 }
 
@@ -1025,7 +1031,7 @@ function validatePunchGeofence(punchType = 'IN') {
   if (!currentLocation || currentLocation.latitude == null || currentLocation.longitude == null) {
     return { ok: false, message: 'No site assigned to your profile.' };
   }
-  const allowed = Number(currentLocation.radius_meters || 150);
+  const allowed = Number(currentLocation.radius_meters || 200);
   const dist = haversineMeters(liveCoords.latitude, liveCoords.longitude, currentLocation.latitude, currentLocation.longitude);
   if (dist > allowed) {
     return { ok: false, message: `Outside ${currentLocation.name} (${Math.round(dist)}m / ${allowed}m max).` };
@@ -1302,7 +1308,7 @@ function refreshGPS() {
 
       const inside =
         currentLocation && currentLocation.latitude != null && currentLocation.longitude != null
-          ? haversineMeters(latitude, longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 150)
+          ? haversineMeters(latitude, longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 200)
           : false;
 
       if (supInBtn) supInBtn.disabled = !inside;
@@ -1429,6 +1435,14 @@ function openSelfieDrawer(punchType) {
 }
 
 function showPunchToast(text) {
+  if (isAdminRole(currentUser?.role)) {
+    const adminToast = document.getElementById('uiAdminExportToast');
+    if (adminToast) {
+      adminToast.innerText = text;
+      adminToast.classList.remove('hidden');
+      return;
+    }
+  }
   if (isSupervisorRole(currentUser?.role)) {
     const el = document.getElementById('uiSupPunchMsg');
     if (el) {
@@ -1571,7 +1585,7 @@ async function loadEmployeeDashboard() {
 
     const inside =
       liveCoords && currentLocation
-        ? haversineMeters(liveCoords.latitude, liveCoords.longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 150)
+        ? haversineMeters(liveCoords.latitude, liveCoords.longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 200)
         : false;
 
     if (log) {
@@ -1615,6 +1629,20 @@ async function loadEmployeeDashboard() {
     document.getElementById('uiEmpStatPresent').innerText = presentScore;
     document.getElementById('uiEmpStatOT').innerText = formatDurationHHMM(totalOtMins);
     document.getElementById('uiEmpStatWorked').innerText = formatDurationHHMM(totalMins);
+
+    // Employee home overview is populated from the existing attendance records.
+    const welcomeName = document.getElementById('uiEmpWelcomeName');
+    const welcomeDate = document.getElementById('uiEmpWelcomeDate');
+    const homeStatus = document.getElementById('uiEmpHomeTodayStatus');
+    const homeTime = document.getElementById('uiEmpHomeTodayTime');
+    const homePresent = document.getElementById('uiEmpHomePresent');
+    const homeOt = document.getElementById('uiEmpHomeOT');
+    if (welcomeName) welcomeName.innerText = `Hello, ${currentUser.full_name || currentUser.emp_code || 'Team Member'}`;
+    if (welcomeDate) welcomeDate.innerText = new Date().toLocaleDateString('en-IN', { timeZone: IST_TZ, weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }) + ' • IST';
+    if (homeStatus) homeStatus.innerText = log?.clock_out ? 'Completed' : log?.clock_in ? 'On duty' : holTitle ? 'Holiday' : isSun ? 'Sunday' : 'Not punched';
+    if (homeTime) homeTime.innerText = `In ${log?.clock_in ? formatISTTime12(log.clock_in) : '--'} · Out ${log?.clock_out ? formatISTTime12(log.clock_out) : '--'}`;
+    if (homePresent) homePresent.innerText = String(presentScore);
+    if (homeOt) homeOt.innerText = formatDurationHHMM(totalOtMins);
   } catch (err) {
     reportGlobalError('Dashboard Network Error', formatSupabaseOrNetworkError(err, 'Unable to load dashboard data.'));
   }
@@ -1911,6 +1939,10 @@ async function loadSupervisorDashboard() {
     logsList.innerHTML = '<p class="text-xs text-amber-400">Assign a site to view crew logs.</p>';
     loadSupervisorSiteHolidays();
     loadSupervisorSelfHistory(false);
+    ['uiSupCrewCount', 'uiSupActiveCount', 'uiSupCompleteCount', 'uiSupMissingCount', 'uiSupHomeCrewCount', 'uiSupHomeActiveCount', 'uiSupHomeCompleteCount', 'uiSupHomeMissingCount'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerText = '0';
+    });
     return;
   }
 
@@ -1930,6 +1962,26 @@ async function loadSupervisorDashboard() {
       !l.employees?.assigned_location_id ||
       String(l.employees.assigned_location_id) === String(ownSiteId)
   );
+
+  const teamLogs = scopedLogs.filter(log => String(log.employee_id) !== String(currentUser.id));
+  const crewLoggedIds = new Set(teamLogs.map(log => String(log.employee_id)));
+  const activeCount = teamLogs.filter(log => log.clock_in && !log.clock_out).length;
+  const completeCount = teamLogs.filter(log => Boolean(log.clock_out)).length;
+  const missingCount = Math.max(0, crew.length - crew.filter(member => crewLoggedIds.has(String(member.id))).length);
+  const countValues = {
+    uiSupCrewCount: crew.length,
+    uiSupActiveCount: activeCount,
+    uiSupCompleteCount: completeCount,
+    uiSupMissingCount: missingCount,
+    uiSupHomeCrewCount: crew.length,
+    uiSupHomeActiveCount: activeCount,
+    uiSupHomeCompleteCount: completeCount,
+    uiSupHomeMissingCount: missingCount
+  };
+  Object.entries(countValues).forEach(([id, value]) => {
+    const el = document.getElementById(id);
+    if (el) el.innerText = String(value);
+  });
 
   logsList.innerHTML =
     scopedLogs
@@ -2346,6 +2398,42 @@ async function buildEmployeeRangeRows(startDate, endDate) {
   };
 }
 
+// === CROSS-PLATFORM XLSX DOWNLOAD (WEB + ANDROID) ===
+async function saveAttendanceWorkbook(workbook, fileName) {
+  try {
+    const safeName = String(fileName || 'KS_Attendance.xlsx').replace(/[\\/:*?"<>|]/g, '_');
+    if (typeof window.ksNativeSaveBase64 === 'function') {
+      const base64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
+      await window.ksNativeSaveBase64(
+        base64,
+        safeName,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      showPunchToast('Excel file is ready. Choose Save in the Android share sheet.');
+      return true;
+    }
+    const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = safeName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    showPunchToast('Excel download started.');
+    return true;
+  } catch (err) {
+    console.error('Attendance Excel export failed:', err);
+    showPunchToast(err?.message || 'Could not create Excel file. Please try again.');
+    return false;
+  }
+}
+
 // === OFFICIAL STYLING HELPERS FOR XLSX, CSV & PDF ===
 const EXCEL_STYLES = {
   bannerFill: { fgColor: { rgb: '0F172A' } },
@@ -2491,7 +2579,7 @@ async function renderPrintableSheet(title, startDate, endDate, report, preOpened
     document.body.appendChild(wrapper);
 
     try {
-      await html2pdf()
+      const pdfBlob = await html2pdf()
         .set({
           margin: [8, 8, 8, 8],
           filename: fileName,
@@ -2500,8 +2588,27 @@ async function renderPrintableSheet(title, startDate, endDate, report, preOpened
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
         })
         .from(wrapper.firstElementChild)
-        .save();
-      showPunchToast('PDF downloaded.');
+        .outputPdf('blob');
+
+      if (!(pdfBlob instanceof Blob) || pdfBlob.size === 0) {
+        throw new Error('The PDF generator returned an empty file.');
+      }
+
+      if (typeof window.ksNativeSaveBlob === 'function') {
+        await window.ksNativeSaveBlob(pdfBlob, fileName, 'application/pdf');
+        showPunchToast('PDF is ready. Choose a destination in the Android share sheet.');
+      } else {
+        const url = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+        showPunchToast('PDF download started.');
+      }
       return;
     } catch (err) {
       console.warn('Direct PDF failed, falling back to print view:', err);
@@ -2624,7 +2731,7 @@ async function exportMyAttendanceReport() {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   styleOfficialSingleSheet(ws, rows.length);
   XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-  XLSX.writeFile(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
+  await saveAttendanceWorkbook(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportSupervisorAttendancePDF() {
@@ -2655,7 +2762,7 @@ async function exportSupervisorAttendanceXLSX() {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   styleOfficialSingleSheet(ws, rows.length);
   XLSX.utils.book_append_sheet(wb, ws, 'Supervisor Attendance');
-  XLSX.writeFile(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
+  await saveAttendanceWorkbook(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportMyAttendancePDF() {
@@ -2792,7 +2899,7 @@ function renderStaffList() {
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
         <div>
           <p class="font-bold text-white">${e.full_name} <span class="text-slate-400 font-normal">(${e.emp_code})</span></p>
-          <p class="text-[11px] text-cyan-400 mt-0.5">${getRoleLabel(e.role)} • ${e.locations?.name || 'Unassigned'} • PIN ${e.pin_code}</p>
+          <p class="text-[11px] text-cyan-400 mt-0.5">${getRoleLabel(e.role)} • ${e.locations?.name || 'Unassigned'} • ${e.is_active === false ? 'Inactive' : 'Active'}</p>
         </div>
         <div class="flex gap-1.5 shrink-0">
           <button onclick="editEmployee('${e.id}')" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 px-2.5 py-1 rounded-lg font-semibold">Edit</button>
@@ -3319,7 +3426,7 @@ async function loadAdminDashboard() {
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
         <div>
           <p class="font-bold text-white">${s.name}</p>
-          <p class="text-[11px] text-cyan-300 mt-0.5">${s.latitude != null ? `${Number(s.latitude).toFixed(5)}, ${Number(s.longitude).toFixed(5)} • ${s.radius_meters || 150}m` : 'No GPS'}</p>
+          <p class="text-[11px] text-cyan-300 mt-0.5">${s.latitude != null ? `${Number(s.latitude).toFixed(5)}, ${Number(s.longitude).toFixed(5)} • ${s.radius_meters || 200}m` : 'No GPS'}</p>
           <p class="text-[11px] text-slate-400">Shift ${formatShiftTime12(s.shift_start)}–${formatShiftTime12(s.shift_end)} • ${autoOutLabel} • ${winLabel}</p>
         </div>
         <div class="flex gap-1.5 shrink-0">
@@ -3528,7 +3635,7 @@ async function deleteLocation(id) {
     accent: 'amber',
     rows: [
       { label: 'Site', value: site?.name || 'Selected Site' },
-      { label: 'Radius', value: `${site?.radius_meters || 150}m` }
+      { label: 'Radius', value: `${site?.radius_meters || 200}m` }
     ]
   });
   if (!confirmed) return;
@@ -3747,30 +3854,45 @@ function sanitizeSheetName(name, fallback = 'Sheet') {
 }
 
 async function fetchRangeReportData(startDate, endDate) {
-  const [{ data: employees }, { data: logs }, { data: holidays }, { data: sites }] = await Promise.all([
-    db.from('employees').select('*, locations(name, shift_end, ot_grace_minutes, half_day_minutes)').order('emp_code', { ascending: true }),
-    db
-      .from('attendance_logs')
-      .select('*, employees(full_name, emp_code, role, assigned_location_id), locations(name, shift_end, ot_grace_minutes, half_day_minutes)')
-      .gte('work_date', startDate)
-      .lte('work_date', endDate)
-      .order('work_date', { ascending: true }),
+  // Query base tables independently. This avoids depending on optional PostgREST
+  // relationship metadata for employees -> locations, which is absent in some
+  // legacy attendance databases.
+  const results = await Promise.all([
+    db.from('employees').select('*').order('emp_code', { ascending: true }),
+    db.from('attendance_logs').select('*').gte('work_date', startDate).lte('work_date', endDate).order('work_date', { ascending: true }),
     db.from('holidays').select('*').gte('holiday_date', startDate).lte('holiday_date', endDate),
     db.from('locations').select('*').order('name', { ascending: true })
   ]);
 
-  const activeStaff = (employees || []).filter(e => !isAdminRole(e.role));
+  const failed = results.find(result => result?.error);
+  if (failed?.error) throw failed.error;
+
+  const employees = results[0].data || [];
+  const logs = results[1].data || [];
+  const holidays = results[2].data || [];
+  const sites = results[3].data || [];
+  const locationLookup = new Map(sites.map(site => [String(site.id), site]));
+  const employeeLookup = new Map(employees.map(emp => [String(emp.id), emp]));
+  const activeStaff = employees
+    .filter(emp => !isAdminRole(emp.role))
+    .map(emp => ({ ...emp, locations: locationLookup.get(String(emp.assigned_location_id)) || null }));
+
   const dates = enumerateDateRange(startDate, endDate);
   const today = getISTDateString();
-
   const logLookup = new Map();
-  (logs || []).forEach(l => {
-    logLookup.set(`${l.employee_id}_${l.work_date}`, l);
+
+  logs.forEach(log => {
+    const enrichedLog = {
+      ...log,
+      employees: employeeLookup.get(String(log.employee_id)) || null,
+      locations: locationLookup.get(String(log.location_id)) || null
+    };
+    logLookup.set(`${log.employee_id}_${log.work_date}`, enrichedLog);
   });
 
   const staffReports = activeStaff.map(emp => {
     const empSiteId = emp.assigned_location_id || null;
-    const empHolMap = buildHolidayMapForSite(holidays || [], empSiteId);
+    const empHolMap = buildHolidayMapForSite(holidays, empSiteId);
 
     let fullDays = 0;
     let halfDays = 0;
@@ -3808,7 +3930,6 @@ async function fetchRangeReportData(startDate, endDate) {
             kind = 'half';
           } else {
             fullDays += 1;
-            kind = 'present';
           }
         } else {
           statusVal = String(log.status || 'Overtime').replace(/\s*\((?:Added|Updated|Edited|Force-Out|Manual)[^)]*\)/gi, '').trim() || 'Overtime';
@@ -3817,51 +3938,35 @@ async function fetchRangeReportData(startDate, endDate) {
 
         const remarkMatch = String(log.status || '').match(/\((?:Added|Updated|Edited|Force-Out|Manual)[^)]*\)/i);
         const fullStatus = remarkMatch ? `${statusVal} ${remarkMatch[0]}` : statusVal;
-
         return {
-          dateStr: formatDisplayDateDDMMYYYY(d),
-          dayLabel,
-          site: siteLabel,
-          status: fullStatus,
-          kind,
+          dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel,
+          status: fullStatus, kind,
           firstIn: formatTime12Lower(log.clock_in),
           lastOut: log.clock_out ? formatTime12Lower(log.clock_out) : 'Active',
-          workedStr: formatDurationHHMM(worked),
-          otStr: formatDurationHHMM(ot)
+          workedStr: formatDurationHHMM(worked), otStr: formatDurationHHMM(ot)
         };
       }
 
-      if (isHol) {
-        return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Holiday', kind: 'holiday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
-      }
-      if (isSun) {
-        return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Sunday', kind: 'sunday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
-      }
-      if (isFuture) {
-        return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Upcoming', kind: 'future', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
-      }
+      if (isHol) return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Holiday', kind: 'holiday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
+      if (isSun) return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Sunday', kind: 'sunday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
+      if (isFuture) return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Upcoming', kind: 'future', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
       leaveDays += 1;
       return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Leave', kind: 'leave', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
     });
 
     const presentScore = fullDays + halfDays * 0.5;
     const totalPaidDays = presentScore + holidayCount + sundayCount;
-
     return {
       emp,
       siteName: emp.locations?.name || 'Unassigned',
-      presentScore,
-      holidayCount,
-      sundayCount,
-      totalPaidDays,
-      leaveDays,
+      presentScore, holidayCount, sundayCount, totalPaidDays, leaveDays,
       totalWorkedStr: formatDurationHHMM(totalWorkedMins),
       totalOtStr: formatDurationHHMM(totalOtMins),
       dailyRows
     };
   });
 
-  return { startDate, endDate, sites: sites || [], staffReports };
+  return { startDate, endDate, sites, staffReports };
 }
 
 function buildStaffSheetRows(report, startDate, endDate) {
@@ -4322,46 +4427,67 @@ function styleSummarySheet(ws, totalRows) {
 }
 
 async function exportSiteWorkbook() {
-  if (typeof XLSX === 'undefined') return alert('Excel library unavailable.');
-  const today = getISTDateString();
-  const startDate = document.getElementById('uiExportFrom')?.value || `${today.slice(0, 7)}-01`;
-  const endDate = document.getElementById('uiExportTo')?.value || today;
-  if (startDate > endDate) return alert('From Date cannot be after To Date.');
-
-  const { staffReports } = await fetchRangeReportData(startDate, endDate);
-  const wb = XLSX.utils.book_new();
-  const usedNames = new Set();
-
-  function addStyledSheet(rows, desiredName, styler) {
-    let base = sanitizeSheetName(desiredName, 'Sheet');
-    let candidate = base;
-    let idx = 2;
-    while (usedNames.has(candidate.toLowerCase())) {
-      const suffix = ` (${idx})`;
-      candidate = `${base.slice(0, Math.max(1, 31 - suffix.length))}${suffix}`;
-      idx += 1;
+  const statusEl = document.getElementById('uiAdminExportToast');
+  const setStatus = message => {
+    if (statusEl) {
+      statusEl.innerText = message;
+      statusEl.classList.remove('hidden');
     }
-    usedNames.add(candidate.toLowerCase());
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    if (typeof styler === 'function') styler(ws, rows.length);
-    XLSX.utils.book_append_sheet(wb, ws, candidate);
+    showPunchToast(message);
+  };
+
+  try {
+    if (typeof XLSX === 'undefined') throw new Error('Excel library is not available in this app build.');
+    const today = getISTDateString();
+    const startDate = document.getElementById('uiExportFrom')?.value || `${today.slice(0, 7)}-01`;
+    const endDate = document.getElementById('uiExportTo')?.value || today;
+    if (startDate > endDate) throw new Error('From Date cannot be after To Date.');
+
+    setStatus('Preparing attendance workbook…');
+    const { staffReports } = await fetchRangeReportData(startDate, endDate);
+    if (!Array.isArray(staffReports)) throw new Error('Attendance report data could not be loaded.');
+
+    const wb = XLSX.utils.book_new();
+    const usedNames = new Set();
+
+    function addStyledSheet(rows, desiredName, styler) {
+      let base = sanitizeSheetName(desiredName, 'Sheet');
+      let candidate = base;
+      let idx = 2;
+      while (usedNames.has(candidate.toLowerCase())) {
+        const suffix = ` (${idx})`;
+        candidate = `${base.slice(0, Math.max(1, 31 - suffix.length))}${suffix}`;
+        idx += 1;
+      }
+      usedNames.add(candidate.toLowerCase());
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      if (typeof styler === 'function') styler(ws, rows.length);
+      XLSX.utils.book_append_sheet(wb, ws, candidate);
+    }
+
+    const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
+    addStyledSheet(matrix.rows, 'Monthly Timesheets', ws => styleMatrixTimesheet(ws, matrix));
+
+    const summaryRows = buildSummarySheetRows(staffReports, startDate, endDate);
+    addStyledSheet(summaryRows, 'All Staff Summary', styleSummarySheet);
+
+    staffReports.forEach(rep => {
+      const rows = buildStaffSheetRows(rep, startDate, endDate);
+      addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
+    });
+
+    const saved = await saveAttendanceWorkbook(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
+    if (!saved) throw new Error('The workbook could not be saved. Please try again.');
+    setStatus('Excel workbook created. Check your Downloads folder or choose Save in the Android share sheet.');
+  } catch (err) {
+    console.error('Attendance Excel export failed:', err);
+    const message = formatSupabaseOrNetworkError(err, 'Could not create the Excel workbook.');
+    if (statusEl) {
+      statusEl.innerText = `Excel export failed: ${message}`;
+      statusEl.classList.remove('hidden');
+    }
+    reportGlobalError('Excel Export Failed', message);
   }
-
-  // Tab 1: Monthly Timesheet Matrix (Reference Sheet Format with In, Out, OT & Totals)
-  const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
-  addStyledSheet(matrix.rows, 'Monthly Timesheets', ws => styleMatrixTimesheet(ws, matrix));
-
-  // Tab 2: Consolidated All-Staff Summary
-  const summaryRows = buildSummarySheetRows(staffReports, startDate, endDate);
-  addStyledSheet(summaryRows, 'All Staff Summary', styleSummarySheet);
-
-  // Individual Staff Tabs
-  staffReports.forEach(rep => {
-    const rows = buildStaffSheetRows(rep, startDate, endDate);
-    addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
-  });
-
-  XLSX.writeFile(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportCSV() {
@@ -4370,21 +4496,34 @@ async function exportCSV() {
   const endDate = document.getElementById('uiExportTo')?.value || today;
   if (startDate > endDate) return alert('From Date cannot be after To Date.');
 
-  const { staffReports } = await fetchRangeReportData(startDate, endDate);
-  const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
+  try {
+    const { staffReports } = await fetchRangeReportData(startDate, endDate);
+    const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
+    const csvContent =
+      '\uFEFF' +
+      matrix.rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const fileName = `KS_Attendance_${startDate}_to_${endDate}.csv`;
 
-  const csvContent =
-    '\uFEFF' +
-    matrix.rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    if (typeof window.ksNativeSaveBlob === 'function') {
+      await window.ksNativeSaveBlob(blob, fileName, 'text/csv;charset=utf-8');
+      showPunchToast('CSV file is ready. Choose Save in the Android share sheet.');
+      return;
+    }
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `KS_Attendance_${startDate}_to_${endDate}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    showPunchToast('CSV download started.');
+  } catch (err) {
+    console.error('Attendance CSV export failed:', err);
+    reportGlobalError('CSV Export Failed', formatSupabaseOrNetworkError(err, 'Could not create the CSV file.'));
+  }
 }
 
