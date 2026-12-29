@@ -1931,6 +1931,10 @@ async function loadSupervisorDashboard() {
     logsList.innerHTML = '<p class="text-xs text-amber-400">Assign a site to view crew logs.</p>';
     loadSupervisorSiteHolidays();
     loadSupervisorSelfHistory(false);
+    ['uiSupCrewCount', 'uiSupActiveCount', 'uiSupCompleteCount', 'uiSupMissingCount'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.innerText = '0';
+    });
     return;
   }
 
