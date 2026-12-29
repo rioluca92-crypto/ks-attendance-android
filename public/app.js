@@ -1615,6 +1615,20 @@ async function loadEmployeeDashboard() {
     document.getElementById('uiEmpStatPresent').innerText = presentScore;
     document.getElementById('uiEmpStatOT').innerText = formatDurationHHMM(totalOtMins);
     document.getElementById('uiEmpStatWorked').innerText = formatDurationHHMM(totalMins);
+
+    // Employee home overview is populated from the existing attendance records.
+    const welcomeName = document.getElementById('uiEmpWelcomeName');
+    const welcomeDate = document.getElementById('uiEmpWelcomeDate');
+    const homeStatus = document.getElementById('uiEmpHomeTodayStatus');
+    const homeTime = document.getElementById('uiEmpHomeTodayTime');
+    const homePresent = document.getElementById('uiEmpHomePresent');
+    const homeOt = document.getElementById('uiEmpHomeOT');
+    if (welcomeName) welcomeName.innerText = `Hello, ${currentUser.full_name || currentUser.emp_code || 'Team Member'}`;
+    if (welcomeDate) welcomeDate.innerText = new Date().toLocaleDateString('en-IN', { timeZone: IST_TZ, weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' }) + ' • IST';
+    if (homeStatus) homeStatus.innerText = log?.clock_out ? 'Completed' : log?.clock_in ? 'On duty' : holTitle ? 'Holiday' : isSun ? 'Sunday' : 'Not punched';
+    if (homeTime) homeTime.innerText = `In ${log?.clock_in ? formatISTTime12(log.clock_in) : '--'} · Out ${log?.clock_out ? formatISTTime12(log.clock_out) : '--'}`;
+    if (homePresent) homePresent.innerText = String(presentScore);
+    if (homeOt) homeOt.innerText = formatDurationHHMM(totalOtMins);
   } catch (err) {
     reportGlobalError('Dashboard Network Error', formatSupabaseOrNetworkError(err, 'Unable to load dashboard data.'));
   }
