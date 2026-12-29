@@ -16,6 +16,10 @@ const checks = [
   ['Supervisor workspace panels exist', ['uiSupLandingSec', 'uiSupMenuSec', 'uiSupProfileSec'].every(id => html.includes('id="' + id + '"'))],
   ['Admin workspace panels exist', ['uiAdminLogsPanel', 'uiAdminSitesPanel', 'uiAdminStaffPanel', 'uiAdminHolidaysPanel'].every(id => html.includes('id="' + id + '"'))],
   ['Supervisor crew overview exists', ['uiSupCrewCount', 'uiSupActiveCount', 'uiSupCompleteCount', 'uiSupMissingCount'].every(id => html.includes('id="' + id + '"'))],
+  ['Supervisor home crew snapshot exists', ['uiSupHomeCrewCount', 'uiSupHomeActiveCount', 'uiSupHomeCompleteCount', 'uiSupHomeMissingCount'].every(id => html.includes('id="' + id + '"'))],
+  ['Supervisor home crew snapshot is data-bound', app.includes('uiSupHomeCrewCount: crew.length') && app.includes('uiSupHomeMissingCount: missingCount')],
+  ['Excel export reports errors and validates workbook', app.includes('async function exportSiteWorkbook()') && app.includes('if (!saved) throw new Error') && app.includes('Excel Export Failed')],
+  ['Employee, Supervisor and Admin navigation handlers exist', ['function showEmpTab(', 'function setSupervisorSection(', 'function switchTab('].every(fn => app.includes(fn))],
   ['Admin export feedback exists', html.includes('id="uiAdminExportToast"')],
   ['Staff PIN is not displayed in directory', !app.includes('PIN ${e.pin_code}')],
   ['Native XLSX/PDF save bridge retained', loader.includes('ksNativeSaveBase64') && loader.includes('ksNativeSaveBlob')]
