@@ -215,3 +215,42 @@ section[id$="Screen"]{animation:ks-screen-in .24s ease both}
   #uiSupBottomNav{position:sticky!important;max-width:720px;margin:0 auto 16px;border:1px solid var(--ks-line);border-radius:18px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* Role workspace refinements: make the dashboard content, not decoration, the focus. */
+#uiSupLandingSec>[aria-label="Site crew status overview"]>div{
+  min-height:108px;display:flex;flex-direction:column;justify-content:center;
+  background:linear-gradient(145deg,rgba(24,39,62,.98),rgba(12,22,38,.98));
+  box-shadow:0 10px 28px rgba(0,0,0,.16);
+}
+#uiSupLandingSec>[aria-label="Site crew status overview"]>div p:first-child{letter-spacing:.11em}
+#uiSupLandingSec>[aria-label="Site crew status overview"]>div p:nth-child(2){font-variant-numeric:tabular-nums}
+#uiSupLandingSec>div:not([aria-label]){min-width:0}
+#uiSupMenuSec .ui-sup-panel{min-width:0;scroll-margin-top:96px}
+#uiSupMenuSec #uiSupLogsPanel #uiSupSiteLogsList>div{min-height:78px}
+#uiSupMenuSec #uiSupLogsPanel #uiSupSiteLogsList>div>div{min-width:0}
+#uiSupMenuSec #uiSupLogsPanel #uiSupSiteLogsList>div p:first-child{overflow-wrap:anywhere}
+#uiAdminScreen>div>main{min-height:0}
+#uiAdminScreen .ui-admin-panel:not(.hidden){animation:ks-panel-in .18s ease both}
+@keyframes ks-panel-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+#uiAdminScreen .ui-admin-panel>div{min-width:0}
+#uiAdminScreen .ui-admin-panel input,#uiAdminScreen .ui-admin-panel select{max-width:100%}
+#uiEmpScreen #uiEmpClockPanel>section:first-child{box-shadow:inset 0 1px rgba(255,255,255,.04),0 14px 35px rgba(0,0,0,.18)}
+#uiEmpScreen #uiEmpClockInBtn,#uiEmpScreen #uiEmpClockOutBtn{min-height:56px;font-size:13px;letter-spacing:.08em}
+#uiEmpScreen #uiEmpMap{border-radius:17px}
+@media(max-width:640px){
+  #uiEmpScreen{padding:8px 0 18px!important}
+  #uiEmpScreen>div{border-radius:0!important;border-inline:0!important;min-height:calc(100dvh - 112px)!important}
+  #uiEmpClockPanel,#uiEmpMenuPanel,#uiEmpProfilePanel{padding:13px!important}
+  #uiSupLandingSec>[aria-label="Site crew status overview"]>div{min-height:96px;padding:12px!important}
+  #uiSupLandingSec>[aria-label="Site crew status overview"]>div p:nth-child(2){font-size:1.35rem}
+  #uiSupLandingSec .lg\\:col-span-8,#uiSupLandingSec .lg\\:col-span-4{grid-column:1/-1}
+  #uiSupScreen{padding-inline:8px!important}
+  #uiAdminScreen>div>main>div:nth-child(2){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #uiAdminScreen>div>main>div:nth-child(2)>div{min-height:94px;padding:13px!important}
+}
+@media(min-width:901px){
+  #uiSupBottomNav{display:none!important}
+  #uiSupScreen>.max-w-7xl{padding-inline:clamp(16px,2.2vw,34px)!important}
+  #uiAdminScreen>div>main{padding:clamp(22px,2.4vw,38px)!important}
+}
+
