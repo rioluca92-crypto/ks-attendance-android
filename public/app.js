@@ -4483,7 +4483,7 @@ async function exportCSV() {
 
     if (typeof window.ksNativeSaveBlob === 'function') {
       await window.ksNativeSaveBlob(blob, fileName, 'text/csv;charset=utf-8');
-      alert('CSV file is ready. Choose Save in the Android share sheet.');
+      showPunchToast('CSV file is ready. Choose Save in the Android share sheet.');
       return;
     }
 
