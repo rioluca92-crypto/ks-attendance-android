@@ -1945,9 +1945,10 @@ async function loadSupervisorDashboard() {
       String(l.employees.assigned_location_id) === String(ownSiteId)
   );
 
-  const crewLoggedIds = new Set(scopedLogs.map(log => String(log.employee_id)));
-  const activeCount = scopedLogs.filter(log => log.clock_in && !log.clock_out).length;
-  const completeCount = scopedLogs.filter(log => Boolean(log.clock_out)).length;
+  const teamLogs = scopedLogs.filter(log => String(log.employee_id) !== String(currentUser.id));
+  const crewLoggedIds = new Set(teamLogs.map(log => String(log.employee_id)));
+  const activeCount = teamLogs.filter(log => log.clock_in && !log.clock_out).length;
+  const completeCount = teamLogs.filter(log => Boolean(log.clock_out)).length;
   const countValues = {
     uiSupCrewCount: crew.length,
     uiSupActiveCount: activeCount,
