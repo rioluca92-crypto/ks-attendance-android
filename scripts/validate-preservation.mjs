@@ -19,6 +19,7 @@ const checks = [
   ['Supervisor home crew snapshot exists', ['uiSupHomeCrewCount', 'uiSupHomeActiveCount', 'uiSupHomeCompleteCount', 'uiSupHomeMissingCount'].every(id => html.includes('id="' + id + '"'))],
   ['Supervisor home crew snapshot is data-bound', app.includes('uiSupHomeCrewCount: crew.length') && app.includes('uiSupHomeMissingCount: missingCount')],
   ['Excel export reports errors and validates workbook', app.includes('async function exportSiteWorkbook()') && app.includes('if (!saved) throw new Error') && app.includes('Excel Export Failed')],
+  ['Timesheet export avoids fragile nested Supabase joins', (() => { const start = app.indexOf('async function fetchRangeReportData('); const end = app.indexOf('function buildStaffSheetRows', start); const report = app.slice(start, end); return start >= 0 && end > start && !report.includes('employees(') && !report.includes('locations(') && report.includes("db.from('locations').select('*')"); })()],
   ['Employee, Supervisor and Admin navigation handlers exist', ['function showEmpTab(', 'function setSupervisorSection(', 'function switchTab('].every(fn => app.includes(fn))],
   ['Admin export feedback exists', html.includes('id="uiAdminExportToast"')],
   ['Staff PIN is not displayed in directory', !app.includes('PIN ${e.pin_code}')],
