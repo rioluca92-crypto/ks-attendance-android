@@ -546,7 +546,7 @@ async function syncOfflineQueue() {
           .select('latitude, longitude, radius_meters')
           .eq('id', item.locationId)
           .maybeSingle();
-        if (siteRow && haversineMeters(item.lat, item.lng, siteRow.latitude, siteRow.longitude) > Number(siteRow.radius_meters || 150)) {
+        if (siteRow && haversineMeters(item.lat, item.lng, siteRow.latitude, siteRow.longitude) > Number(siteRow.radius_meters || 200)) {
           continue;
         }
       }
@@ -1025,7 +1025,7 @@ function validatePunchGeofence(punchType = 'IN') {
   if (!currentLocation || currentLocation.latitude == null || currentLocation.longitude == null) {
     return { ok: false, message: 'No site assigned to your profile.' };
   }
-  const allowed = Number(currentLocation.radius_meters || 150);
+  const allowed = Number(currentLocation.radius_meters || 200);
   const dist = haversineMeters(liveCoords.latitude, liveCoords.longitude, currentLocation.latitude, currentLocation.longitude);
   if (dist > allowed) {
     return { ok: false, message: `Outside ${currentLocation.name} (${Math.round(dist)}m / ${allowed}m max).` };
@@ -2861,7 +2861,7 @@ function renderStaffList() {
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
         <div>
           <p class="font-bold text-white">${e.full_name} <span class="text-slate-400 font-normal">(${e.emp_code})</span></p>
-          <p class="text-[11px] text-cyan-400 mt-0.5">${getRoleLabel(e.role)} • ${e.locations?.name || 'Unassigned'} • PIN ${e.pin_code}</p>
+          <p class="text-[11px] text-cyan-400 mt-0.5">${getRoleLabel(e.role)} • ${e.locations?.name || 'Unassigned'} • ${e.is_active === false ? 'Inactive' : 'Active'}</p>
         </div>
         <div class="flex gap-1.5 shrink-0">
           <button onclick="editEmployee('${e.id}')" class="bg-slate-800 hover:bg-slate-700 text-cyan-300 px-2.5 py-1 rounded-lg font-semibold">Edit</button>
@@ -4439,21 +4439,33 @@ async function exportCSV() {
   const endDate = document.getElementById('uiExportTo')?.value || today;
   if (startDate > endDate) return alert('From Date cannot be after To Date.');
 
-  const { staffReports } = await fetchRangeReportData(startDate, endDate);
-  const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
+  try {
+    const { staffReports } = await fetchRangeReportData(startDate, endDate);
+    const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
+    const csvContent =
+      '\uFEFF' +
+      matrix.rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const fileName = `KS_Attendance_${startDate}_to_${endDate}.csv`;
 
-  const csvContent =
-    '\uFEFF' +
-    matrix.rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+    if (typeof window.ksNativeSaveBlob === 'function') {
+      await window.ksNativeSaveBlob(blob, fileName, 'text/csv;charset=utf-8');
+      alert('CSV file is ready. Choose Save in the Android share sheet.');
+      return;
+    }
 
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.setAttribute('download', `KS_Attendance_${startDate}_to_${endDate}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (err) {
+    console.error('Attendance CSV export failed:', err);
+    reportGlobalError('CSV Export Failed', formatSupabaseOrNetworkError(err, 'Could not create the CSV file.'));
+  }
 }
 
