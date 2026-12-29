@@ -8,7 +8,8 @@
     "build": "vite build",
     "android:add": "cap add android",
     "android:sync": "cap sync android",
-    "android:open": "cap open android"
+    "android:open": "cap open android",
+    "check": "node --check public/app.js && node --check src/native-loader.js"
   },
   "dependencies": {
     "@capacitor/core": "8.0.0",
