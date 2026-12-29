@@ -4505,7 +4505,7 @@ async function exportCSV() {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   await saveAttendanceBlob(
     blob,
-    \`KS_Attendance_\${startDate}_to_\${endDate}.csv\`,
+    'KS_Attendance_' + startDate + '_to_' + endDate + '.csv',
     'text/csv;charset=utf-8;',
     'CSV file ready to save or share.'
   );
