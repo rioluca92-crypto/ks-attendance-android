@@ -1308,7 +1308,7 @@ function refreshGPS() {
 
       const inside =
         currentLocation && currentLocation.latitude != null && currentLocation.longitude != null
-          ? haversineMeters(latitude, longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 150)
+          ? haversineMeters(latitude, longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 200)
           : false;
 
       if (supInBtn) supInBtn.disabled = !inside;
@@ -1577,7 +1577,7 @@ async function loadEmployeeDashboard() {
 
     const inside =
       liveCoords && currentLocation
-        ? haversineMeters(liveCoords.latitude, liveCoords.longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 150)
+        ? haversineMeters(liveCoords.latitude, liveCoords.longitude, currentLocation.latitude, currentLocation.longitude) <= Number(currentLocation.radius_meters || 200)
         : false;
 
     if (log) {
@@ -3413,7 +3413,7 @@ async function loadAdminDashboard() {
       <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
         <div>
           <p class="font-bold text-white">${s.name}</p>
-          <p class="text-[11px] text-cyan-300 mt-0.5">${s.latitude != null ? `${Number(s.latitude).toFixed(5)}, ${Number(s.longitude).toFixed(5)} • ${s.radius_meters || 150}m` : 'No GPS'}</p>
+          <p class="text-[11px] text-cyan-300 mt-0.5">${s.latitude != null ? `${Number(s.latitude).toFixed(5)}, ${Number(s.longitude).toFixed(5)} • ${s.radius_meters || 200}m` : 'No GPS'}</p>
           <p class="text-[11px] text-slate-400">Shift ${formatShiftTime12(s.shift_start)}–${formatShiftTime12(s.shift_end)} • ${autoOutLabel} • ${winLabel}</p>
         </div>
         <div class="flex gap-1.5 shrink-0">
@@ -3622,7 +3622,7 @@ async function deleteLocation(id) {
     accent: 'amber',
     rows: [
       { label: 'Site', value: site?.name || 'Selected Site' },
-      { label: 'Radius', value: `${site?.radius_meters || 150}m` }
+      { label: 'Radius', value: `${site?.radius_meters || 200}m` }
     ]
   });
   if (!confirmed) return;
