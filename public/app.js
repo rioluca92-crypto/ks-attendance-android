@@ -2360,6 +2360,42 @@ async function buildEmployeeRangeRows(startDate, endDate) {
   };
 }
 
+// === CROSS-PLATFORM XLSX DOWNLOAD (WEB + ANDROID) ===
+async function saveAttendanceWorkbook(workbook, fileName) {
+  try {
+    const safeName = String(fileName || 'KS_Attendance.xlsx').replace(/[\\/:*?"<>|]/g, '_');
+    if (typeof window.ksNativeSaveBase64 === 'function') {
+      const base64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
+      await window.ksNativeSaveBase64(
+        base64,
+        safeName,
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      showPunchToast('Excel file is ready. Choose Save in the Android share sheet.');
+      return true;
+    }
+    const bytes = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
+    const blob = new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = safeName;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+    showPunchToast('Excel download started.');
+    return true;
+  } catch (err) {
+    console.error('Attendance Excel export failed:', err);
+    showPunchToast(err?.message || 'Could not create Excel file. Please try again.');
+    return false;
+  }
+}
+
 // === OFFICIAL STYLING HELPERS FOR XLSX, CSV & PDF ===
 const EXCEL_STYLES = {
   bannerFill: { fgColor: { rgb: '0F172A' } },
@@ -2638,7 +2674,7 @@ async function exportMyAttendanceReport() {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   styleOfficialSingleSheet(ws, rows.length);
   XLSX.utils.book_append_sheet(wb, ws, 'Attendance');
-  XLSX.writeFile(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
+  await saveAttendanceWorkbook(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportSupervisorAttendancePDF() {
@@ -2669,7 +2705,7 @@ async function exportSupervisorAttendanceXLSX() {
   const ws = XLSX.utils.aoa_to_sheet(rows);
   styleOfficialSingleSheet(ws, rows.length);
   XLSX.utils.book_append_sheet(wb, ws, 'Supervisor Attendance');
-  XLSX.writeFile(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
+  await saveAttendanceWorkbook(wb, `${currentUser.emp_code}_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportMyAttendancePDF() {
@@ -4375,7 +4411,7 @@ async function exportSiteWorkbook() {
     addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
   });
 
-  XLSX.writeFile(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
+  await saveAttendanceWorkbook(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportCSV() {
