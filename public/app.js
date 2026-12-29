@@ -2541,7 +2541,7 @@ async function renderPrintableSheet(title, startDate, endDate, report, preOpened
     document.body.appendChild(wrapper);
 
     try {
-      await html2pdf()
+      const pdfBlob = await html2pdf()
         .set({
           margin: [8, 8, 8, 8],
           filename: fileName,
@@ -2550,8 +2550,27 @@ async function renderPrintableSheet(title, startDate, endDate, report, preOpened
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
         })
         .from(wrapper.firstElementChild)
-        .save();
-      showPunchToast('PDF downloaded.');
+        .outputPdf('blob');
+
+      if (!(pdfBlob instanceof Blob) || pdfBlob.size === 0) {
+        throw new Error('The PDF generator returned an empty file.');
+      }
+
+      if (typeof window.ksNativeSaveBlob === 'function') {
+        await window.ksNativeSaveBlob(pdfBlob, fileName, 'application/pdf');
+        showPunchToast('PDF is ready. Choose a destination in the Android share sheet.');
+      } else {
+        const url = URL.createObjectURL(pdfBlob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        link.style.display = 'none';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+        showPunchToast('PDF download started.');
+      }
       return;
     } catch (err) {
       console.warn('Direct PDF failed, falling back to print view:', err);
