@@ -393,6 +393,12 @@
 
       <!-- Landing Section -->
       <div id="uiSupLandingSec" class="ui-sup-sec grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-12 grid grid-cols-2 sm:grid-cols-4 gap-2.5" aria-label="Site crew status overview">
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Assigned crew</p><p id="uiSupHomeCrewCount" class="mt-1 text-2xl font-extrabold text-white">0</p><p class="text-[10px] text-slate-500">Active team members</p></div>
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">On duty</p><p id="uiSupHomeActiveCount" class="mt-1 text-2xl font-extrabold text-emerald-300">0</p><p class="text-[10px] text-slate-500">Clocked in</p></div>
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Completed</p><p id="uiSupHomeCompleteCount" class="mt-1 text-2xl font-extrabold text-cyan-300">0</p><p class="text-[10px] text-slate-500">Clocked out</p></div>
+          <div class="rounded-2xl border border-slate-800 bg-[#161f30] p-3.5"><p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Not punched</p><p id="uiSupHomeMissingCount" class="mt-1 text-2xl font-extrabold text-amber-300">0</p><p class="text-[10px] text-slate-500">Awaiting entry</p></div>
+        </div>
         <div class="lg:col-span-8 bg-[#161f30] border border-slate-800 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
