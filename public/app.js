@@ -504,7 +504,7 @@ function dataUrlToBlob(dataUrl) {
 async function enqueueOfflinePunch(item) {
   const queue = readOfflineQueue();
   if (queue.length >= MAX_OFFLINE_QUEUE_ITEMS) {
-    showPunchToast(`Offline queue full (${MAX_OFFLINE_QUEUE_ITEMS} max). Sync when online.`);
+    showPunchToast('Offline queue full (' + MAX_OFFLINE_QUEUE_ITEMS + ' max). Sync when online.');
     return false;
   }
   queue.push(item);
@@ -513,118 +513,166 @@ async function enqueueOfflinePunch(item) {
     updateOfflineQueueBadge();
     return true;
   } catch {
-    while (queue.length > 1) {
-      queue.shift();
-      try {
-        localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(queue));
-        updateOfflineQueueBadge();
-        return true;
-      } catch {
-        // continue
-      }
-    }
+    showPunchToast('Device storage is full. Existing offline punches were kept. Connect and sync before trying again.');
     return false;
   }
 }
+let offlineQueueSyncInProgress = false;
 
-async function syncOfflineQueue() {
+async function syncOfflineQueue({ silent = false } = {}) {
+  if (offlineQueueSyncInProgress) return;
   if (!navigator.onLine) {
-    showPunchToast('Offline. Punches sync automatically when connected.');
+    if (!silent) showPunchToast('Offline. Punches sync automatically when connected.');
     return;
   }
   const queue = readOfflineQueue();
   if (!queue.length) return;
 
+  offlineQueueSyncInProgress = true;
   const remaining = [];
   let synced = 0;
+  const samePunchTime = (a, b) => {
+    const left = new Date(a || '').getTime();
+    const right = new Date(b || '').getTime();
+    return Number.isFinite(left) && Number.isFinite(right) && Math.abs(left - right) <= 2000;
+  };
 
-  for (const item of queue) {
-    try {
-      if (item.locationId && item.lat != null && item.lng != null) {
-        const { data: siteRow } = await db
-          .from('locations')
-          .select('latitude, longitude, radius_meters')
-          .eq('id', item.locationId)
-          .maybeSingle();
-        if (siteRow && haversineMeters(item.lat, item.lng, siteRow.latitude, siteRow.longitude) > Number(siteRow.radius_meters || 150)) {
+  try {
+    for (const item of queue) {
+      try {
+        if (!item || !item.employeeId || !item.workDate || !item.punchedAtIso || !item.punchType || !item.selfieDataUrl) {
+          remaining.push(item);
           continue;
         }
-      }
 
-      const blob = dataUrlToBlob(item.selfieDataUrl);
-      const fileName = `${item.workDate}_${item.empCode}_${item.punchType}_OFFLINE_${item.id}.jpg`;
-      const { error: upErr } = await db.storage.from('selfies').upload(fileName, blob);
-      if (upErr) {
-        remaining.push(item);
-        continue;
-      }
-      const { data: pubUrl } = db.storage.from('selfies').getPublicUrl(fileName);
-
-      if (item.punchType === 'IN') {
-        const { data: existing } = await db
-          .from('attendance_logs')
-          .select('id')
-          .eq('employee_id', item.employeeId)
-          .eq('work_date', item.workDate)
-          .maybeSingle();
-        if (!existing) {
-          const { error: insErr } = await db.from('attendance_logs').insert({
-            employee_id: item.employeeId,
-            location_id: item.locationId,
-            work_date: item.workDate,
-            clock_in: item.punchedAtIso,
-            status: `${item.status} (Synced Offline)`,
-            in_lat: item.lat,
-            in_lng: item.lng,
-            in_accuracy: item.accuracy,
-            selfie_url: pubUrl.publicUrl
-          });
-          if (insErr) {
-            remaining.push(item);
+        if (item.locationId && item.lat != null && item.lng != null) {
+          const { data: siteRow, error: siteError } = await db
+            .from('locations')
+            .select('latitude, longitude, radius_meters')
+            .eq('id', item.locationId)
+            .maybeSingle();
+          if (siteError || !siteRow || siteRow.latitude == null || siteRow.longitude == null) {
+            remaining.push({ ...item, syncError: 'Could not verify the saved site location. Punch retained for review.' });
+            continue;
+          }
+          const distance = haversineMeters(item.lat, item.lng, siteRow.latitude, siteRow.longitude);
+          if (distance > Number(siteRow.radius_meters || 150)) {
+            remaining.push({ ...item, syncError: 'Saved GPS point is outside the current site geofence. Punch retained for review.' });
             continue;
           }
         }
-      } else {
-        const { data: existing } = await db
+
+        const { data: existing, error: lookupError } = await db
           .from('attendance_logs')
           .select('*')
           .eq('employee_id', item.employeeId)
           .eq('work_date', item.workDate)
           .maybeSingle();
-        if (existing) {
-          const minsWorked = Math.max(0, Math.round((new Date(item.punchedAtIso).getTime() - new Date(existing.clock_in).getTime()) / 60000));
-          const { error: updErr } = await db
+        if (lookupError) {
+          remaining.push({ ...item, syncError: 'Could not check existing attendance. Punch retained for retry.' });
+          continue;
+        }
+
+        if (item.punchType === 'IN') {
+          if (existing) {
+            if (samePunchTime(existing.clock_in, item.punchedAtIso)) synced += 1;
+            else remaining.push({ ...item, syncError: 'A different clock-in already exists for this date. Manual review required.' });
+            continue;
+          }
+        } else {
+          if (!existing) {
+            remaining.push({ ...item, syncError: 'Clock-out is waiting for its clock-in record. Punch retained.' });
+            continue;
+          }
+          if (existing.clock_out) {
+            if (samePunchTime(existing.clock_out, item.punchedAtIso)) synced += 1;
+            else remaining.push({ ...item, syncError: 'A different clock-out already exists. Manual review required.' });
+            continue;
+          }
+        }
+
+        const blob = dataUrlToBlob(item.selfieDataUrl);
+        const fileName = item.workDate + '_' + item.empCode + '_' + item.punchType + '_OFFLINE_' + item.id + '.jpg';
+        const { error: uploadError } = await db.storage.from('selfies').upload(fileName, blob, {
+          upsert: true,
+          contentType: 'image/jpeg'
+        });
+        if (uploadError) {
+          remaining.push({ ...item, syncError: 'Selfie upload failed. Punch retained for retry.' });
+          continue;
+        }
+
+        const { data: publicUrl } = db.storage.from('selfies').getPublicUrl(fileName);
+        if (!publicUrl?.publicUrl) {
+          remaining.push({ ...item, syncError: 'Could not create selfie URL. Punch retained for retry.' });
+          continue;
+        }
+
+        if (item.punchType === 'IN') {
+          const { error: insertError } = await db.from('attendance_logs').insert({
+            employee_id: item.employeeId,
+            location_id: item.locationId,
+            work_date: item.workDate,
+            clock_in: item.punchedAtIso,
+            status: (item.status || 'Present') + ' (Synced Offline)',
+            in_lat: item.lat,
+            in_lng: item.lng,
+            in_accuracy: item.accuracy,
+            selfie_url: publicUrl.publicUrl
+          });
+          if (insertError) {
+            remaining.push({ ...item, syncError: 'Attendance insert failed. Punch retained for safe retry.' });
+            continue;
+          }
+        } else {
+          const minsWorked = Math.max(0, Math.round(
+            (new Date(item.punchedAtIso).getTime() - new Date(existing.clock_in).getTime()) / 60000
+          ));
+          const nextStatus = String(existing.status || 'Present').includes('Synced Offline')
+            ? existing.status
+            : (existing.status || 'Present') + ' (Synced Offline)';
+          const { data: updated, error: updateError } = await db
             .from('attendance_logs')
             .update({
               clock_out: item.punchedAtIso,
               total_minutes: minsWorked,
-              out_selfie_url: pubUrl.publicUrl,
+              out_selfie_url: publicUrl.publicUrl,
               out_lat: item.lat,
               out_lng: item.lng,
-              status: String(existing.status || '').includes('Synced Offline') ? existing.status : `${existing.status} (Synced Offline)`
+              status: nextStatus
             })
-            .eq('id', existing.id);
-          if (updErr) {
-            remaining.push(item);
+            .eq('id', existing.id)
+            .is('clock_out', null)
+            .select('id')
+            .maybeSingle();
+          if (updateError || !updated) {
+            remaining.push({ ...item, syncError: 'Clock-out update was not confirmed. Punch retained for safe retry.' });
             continue;
           }
         }
+        synced += 1;
+      } catch (error) {
+        remaining.push({ ...item, syncError: error?.message || 'Unexpected sync error. Punch retained for retry.' });
       }
-      synced += 1;
-    } catch {
-      remaining.push(item);
     }
-  }
 
-  writeOfflineQueue(remaining);
-  if (synced > 0) {
-    showPunchToast(`Synced ${synced} offline punch(es).`);
-    if (isAdminRole(currentUser?.role)) loadAdminDashboard();
-    else if (isSupervisorRole(currentUser?.role)) loadSupervisorDashboard();
-    else loadEmployeeDashboard();
+    writeOfflineQueue(remaining);
+    if (!silent && (synced > 0 || remaining.length > 0)) {
+      showPunchToast(
+        synced > 0
+          ? 'Synced ' + synced + ' offline punch(es). ' + remaining.length + ' still pending.'
+          : remaining.length + ' offline punch(es) kept safely; some need retry or review.'
+      );
+    }
+    if (synced > 0) {
+      if (isAdminRole(currentUser?.role)) loadAdminDashboard();
+      else if (isSupervisorRole(currentUser?.role)) loadSupervisorDashboard();
+      else if (currentUser) loadEmployeeDashboard();
+    }
+  } finally {
+    offlineQueueSyncInProgress = false;
   }
 }
-
 window.addEventListener('online', () => {
   clearGlobalError();
   syncOfflineQueue();
@@ -842,7 +890,7 @@ async function initApp() {
     }
 
     runAutoClockOutCheck().catch(() => {});
-    syncOfflineQueue().catch(() => {});
+    syncOfflineQueue({ silent: true }).catch(() => {});
   }
 }
 
@@ -3266,10 +3314,7 @@ async function saveEditedClockEntry() {
 }
 
 async function loadAdminDashboard() {
-  if (navigator.onLine) {
-    autoCleanOldSelfies(180).catch(() => {});
-    autoCleanOldAttendanceLogs(3).catch(() => {});
-  }
+  // Automatic retention cleanup is disabled to protect company attendance and selfie records.
 
   const today = getISTDateString();
   const fromEl = document.getElementById('uiExportFrom');
