@@ -1939,7 +1939,7 @@ async function loadSupervisorDashboard() {
     logsList.innerHTML = '<p class="text-xs text-amber-400">Assign a site to view crew logs.</p>';
     loadSupervisorSiteHolidays();
     loadSupervisorSelfHistory(false);
-    ['uiSupCrewCount', 'uiSupActiveCount', 'uiSupCompleteCount', 'uiSupMissingCount'].forEach(id => {
+    ['uiSupCrewCount', 'uiSupActiveCount', 'uiSupCompleteCount', 'uiSupMissingCount', 'uiSupHomeCrewCount', 'uiSupHomeActiveCount', 'uiSupHomeCompleteCount', 'uiSupHomeMissingCount'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.innerText = '0';
     });
@@ -1967,11 +1967,16 @@ async function loadSupervisorDashboard() {
   const crewLoggedIds = new Set(teamLogs.map(log => String(log.employee_id)));
   const activeCount = teamLogs.filter(log => log.clock_in && !log.clock_out).length;
   const completeCount = teamLogs.filter(log => Boolean(log.clock_out)).length;
+  const missingCount = Math.max(0, crew.length - crew.filter(member => crewLoggedIds.has(String(member.id))).length);
   const countValues = {
     uiSupCrewCount: crew.length,
     uiSupActiveCount: activeCount,
     uiSupCompleteCount: completeCount,
-    uiSupMissingCount: Math.max(0, crew.length - crew.filter(member => crewLoggedIds.has(String(member.id))).length)
+    uiSupMissingCount: missingCount,
+    uiSupHomeCrewCount: crew.length,
+    uiSupHomeActiveCount: activeCount,
+    uiSupHomeCompleteCount: completeCount,
+    uiSupHomeMissingCount: missingCount
   };
   Object.entries(countValues).forEach(([id, value]) => {
     const el = document.getElementById(id);
@@ -4424,46 +4429,67 @@ function styleSummarySheet(ws, totalRows) {
 }
 
 async function exportSiteWorkbook() {
-  if (typeof XLSX === 'undefined') return alert('Excel library unavailable.');
-  const today = getISTDateString();
-  const startDate = document.getElementById('uiExportFrom')?.value || `${today.slice(0, 7)}-01`;
-  const endDate = document.getElementById('uiExportTo')?.value || today;
-  if (startDate > endDate) return alert('From Date cannot be after To Date.');
-
-  const { staffReports } = await fetchRangeReportData(startDate, endDate);
-  const wb = XLSX.utils.book_new();
-  const usedNames = new Set();
-
-  function addStyledSheet(rows, desiredName, styler) {
-    let base = sanitizeSheetName(desiredName, 'Sheet');
-    let candidate = base;
-    let idx = 2;
-    while (usedNames.has(candidate.toLowerCase())) {
-      const suffix = ` (${idx})`;
-      candidate = `${base.slice(0, Math.max(1, 31 - suffix.length))}${suffix}`;
-      idx += 1;
+  const statusEl = document.getElementById('uiAdminExportToast');
+  const setStatus = message => {
+    if (statusEl) {
+      statusEl.innerText = message;
+      statusEl.classList.remove('hidden');
     }
-    usedNames.add(candidate.toLowerCase());
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    if (typeof styler === 'function') styler(ws, rows.length);
-    XLSX.utils.book_append_sheet(wb, ws, candidate);
+    showPunchToast(message);
+  };
+
+  try {
+    if (typeof XLSX === 'undefined') throw new Error('Excel library is not available in this app build.');
+    const today = getISTDateString();
+    const startDate = document.getElementById('uiExportFrom')?.value || `${today.slice(0, 7)}-01`;
+    const endDate = document.getElementById('uiExportTo')?.value || today;
+    if (startDate > endDate) throw new Error('From Date cannot be after To Date.');
+
+    setStatus('Preparing attendance workbook…');
+    const { staffReports } = await fetchRangeReportData(startDate, endDate);
+    if (!Array.isArray(staffReports)) throw new Error('Attendance report data could not be loaded.');
+
+    const wb = XLSX.utils.book_new();
+    const usedNames = new Set();
+
+    function addStyledSheet(rows, desiredName, styler) {
+      let base = sanitizeSheetName(desiredName, 'Sheet');
+      let candidate = base;
+      let idx = 2;
+      while (usedNames.has(candidate.toLowerCase())) {
+        const suffix = ` (${idx})`;
+        candidate = `${base.slice(0, Math.max(1, 31 - suffix.length))}${suffix}`;
+        idx += 1;
+      }
+      usedNames.add(candidate.toLowerCase());
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      if (typeof styler === 'function') styler(ws, rows.length);
+      XLSX.utils.book_append_sheet(wb, ws, candidate);
+    }
+
+    const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
+    addStyledSheet(matrix.rows, 'Monthly Timesheets', ws => styleMatrixTimesheet(ws, matrix));
+
+    const summaryRows = buildSummarySheetRows(staffReports, startDate, endDate);
+    addStyledSheet(summaryRows, 'All Staff Summary', styleSummarySheet);
+
+    staffReports.forEach(rep => {
+      const rows = buildStaffSheetRows(rep, startDate, endDate);
+      addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
+    });
+
+    const saved = await saveAttendanceWorkbook(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
+    if (!saved) throw new Error('The workbook could not be saved. Please try again.');
+    setStatus('Excel workbook created. Check your Downloads folder or choose Save in the Android share sheet.');
+  } catch (err) {
+    console.error('Attendance Excel export failed:', err);
+    const message = formatSupabaseOrNetworkError(err, 'Could not create the Excel workbook.');
+    if (statusEl) {
+      statusEl.innerText = `Excel export failed: ${message}`;
+      statusEl.classList.remove('hidden');
+    }
+    reportGlobalError('Excel Export Failed', message);
   }
-
-  // Tab 1: Monthly Timesheet Matrix (Reference Sheet Format with In, Out, OT & Totals)
-  const matrix = buildMatrixTimesheetData(staffReports, startDate, endDate);
-  addStyledSheet(matrix.rows, 'Monthly Timesheets', ws => styleMatrixTimesheet(ws, matrix));
-
-  // Tab 2: Consolidated All-Staff Summary
-  const summaryRows = buildSummarySheetRows(staffReports, startDate, endDate);
-  addStyledSheet(summaryRows, 'All Staff Summary', styleSummarySheet);
-
-  // Individual Staff Tabs
-  staffReports.forEach(rep => {
-    const rows = buildStaffSheetRows(rep, startDate, endDate);
-    addStyledSheet(rows, `${rep.emp.emp_code} ${rep.emp.full_name}`, styleStaffSheet);
-  });
-
-  await saveAttendanceWorkbook(wb, `KS_Attendance_${startDate}_to_${endDate}.xlsx`);
 }
 
 async function exportCSV() {
