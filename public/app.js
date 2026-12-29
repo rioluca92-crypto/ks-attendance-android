@@ -3854,30 +3854,45 @@ function sanitizeSheetName(name, fallback = 'Sheet') {
 }
 
 async function fetchRangeReportData(startDate, endDate) {
-  const [{ data: employees }, { data: logs }, { data: holidays }, { data: sites }] = await Promise.all([
-    db.from('employees').select('*, locations(name, shift_end, ot_grace_minutes, half_day_minutes)').order('emp_code', { ascending: true }),
-    db
-      .from('attendance_logs')
-      .select('*, employees(full_name, emp_code, role, assigned_location_id), locations(name, shift_end, ot_grace_minutes, half_day_minutes)')
-      .gte('work_date', startDate)
-      .lte('work_date', endDate)
-      .order('work_date', { ascending: true }),
+  // Query base tables independently. This avoids depending on optional PostgREST
+  // relationship metadata for employees -> locations, which is absent in some
+  // legacy attendance databases.
+  const results = await Promise.all([
+    db.from('employees').select('*').order('emp_code', { ascending: true }),
+    db.from('attendance_logs').select('*').gte('work_date', startDate).lte('work_date', endDate).order('work_date', { ascending: true }),
     db.from('holidays').select('*').gte('holiday_date', startDate).lte('holiday_date', endDate),
     db.from('locations').select('*').order('name', { ascending: true })
   ]);
 
-  const activeStaff = (employees || []).filter(e => !isAdminRole(e.role));
+  const failed = results.find(result => result?.error);
+  if (failed?.error) throw failed.error;
+
+  const employees = results[0].data || [];
+  const logs = results[1].data || [];
+  const holidays = results[2].data || [];
+  const sites = results[3].data || [];
+  const locationLookup = new Map(sites.map(site => [String(site.id), site]));
+  const employeeLookup = new Map(employees.map(emp => [String(emp.id), emp]));
+  const activeStaff = employees
+    .filter(emp => !isAdminRole(emp.role))
+    .map(emp => ({ ...emp, locations: locationLookup.get(String(emp.assigned_location_id)) || null }));
+
   const dates = enumerateDateRange(startDate, endDate);
   const today = getISTDateString();
-
   const logLookup = new Map();
-  (logs || []).forEach(l => {
-    logLookup.set(`${l.employee_id}_${l.work_date}`, l);
+
+  logs.forEach(log => {
+    const enrichedLog = {
+      ...log,
+      employees: employeeLookup.get(String(log.employee_id)) || null,
+      locations: locationLookup.get(String(log.location_id)) || null
+    };
+    logLookup.set(`${log.employee_id}_${log.work_date}`, enrichedLog);
   });
 
   const staffReports = activeStaff.map(emp => {
     const empSiteId = emp.assigned_location_id || null;
-    const empHolMap = buildHolidayMapForSite(holidays || [], empSiteId);
+    const empHolMap = buildHolidayMapForSite(holidays, empSiteId);
 
     let fullDays = 0;
     let halfDays = 0;
@@ -3915,7 +3930,6 @@ async function fetchRangeReportData(startDate, endDate) {
             kind = 'half';
           } else {
             fullDays += 1;
-            kind = 'present';
           }
         } else {
           statusVal = String(log.status || 'Overtime').replace(/\s*\((?:Added|Updated|Edited|Force-Out|Manual)[^)]*\)/gi, '').trim() || 'Overtime';
@@ -3924,51 +3938,35 @@ async function fetchRangeReportData(startDate, endDate) {
 
         const remarkMatch = String(log.status || '').match(/\((?:Added|Updated|Edited|Force-Out|Manual)[^)]*\)/i);
         const fullStatus = remarkMatch ? `${statusVal} ${remarkMatch[0]}` : statusVal;
-
         return {
-          dateStr: formatDisplayDateDDMMYYYY(d),
-          dayLabel,
-          site: siteLabel,
-          status: fullStatus,
-          kind,
+          dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel,
+          status: fullStatus, kind,
           firstIn: formatTime12Lower(log.clock_in),
           lastOut: log.clock_out ? formatTime12Lower(log.clock_out) : 'Active',
-          workedStr: formatDurationHHMM(worked),
-          otStr: formatDurationHHMM(ot)
+          workedStr: formatDurationHHMM(worked), otStr: formatDurationHHMM(ot)
         };
       }
 
-      if (isHol) {
-        return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Holiday', kind: 'holiday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
-      }
-      if (isSun) {
-        return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Sunday', kind: 'sunday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
-      }
-      if (isFuture) {
-        return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Upcoming', kind: 'future', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
-      }
+      if (isHol) return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Holiday', kind: 'holiday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
+      if (isSun) return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Sunday', kind: 'sunday', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
+      if (isFuture) return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Upcoming', kind: 'future', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
       leaveDays += 1;
       return { dateStr: formatDisplayDateDDMMYYYY(d), dayLabel, site: siteLabel, status: 'Leave', kind: 'leave', firstIn: '-', lastOut: '-', workedStr: '00h:00m', otStr: '00h:00m' };
     });
 
     const presentScore = fullDays + halfDays * 0.5;
     const totalPaidDays = presentScore + holidayCount + sundayCount;
-
     return {
       emp,
       siteName: emp.locations?.name || 'Unassigned',
-      presentScore,
-      holidayCount,
-      sundayCount,
-      totalPaidDays,
-      leaveDays,
+      presentScore, holidayCount, sundayCount, totalPaidDays, leaveDays,
       totalWorkedStr: formatDurationHHMM(totalWorkedMins),
       totalOtStr: formatDurationHHMM(totalOtMins),
       dailyRows
     };
   });
 
-  return { startDate, endDate, sites: sites || [], staffReports };
+  return { startDate, endDate, sites, staffReports };
 }
 
 function buildStaffSheetRows(report, startDate, endDate) {
