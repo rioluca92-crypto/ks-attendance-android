@@ -537,6 +537,7 @@ async function syncOfflineQueue() {
 
   const remaining = [];
   let synced = 0;
+  let geofenceBlocked = 0;
 
   for (const item of queue) {
     try {
@@ -547,6 +548,8 @@ async function syncOfflineQueue() {
           .eq('id', item.locationId)
           .maybeSingle();
         if (siteRow && haversineMeters(item.lat, item.lng, siteRow.latitude, siteRow.longitude) > Number(siteRow.radius_meters || 200)) {
+          remaining.push(item);
+          geofenceBlocked += 1;
           continue;
         }
       }
@@ -622,6 +625,9 @@ async function syncOfflineQueue() {
     if (isAdminRole(currentUser?.role)) loadAdminDashboard();
     else if (isSupervisorRole(currentUser?.role)) loadSupervisorDashboard();
     else loadEmployeeDashboard();
+  }
+  if (geofenceBlocked > 0) {
+    showPunchToast(`${geofenceBlocked} offline punch(es) remain queued because their recorded location is outside the assigned site geofence.`);
   }
 }
 
