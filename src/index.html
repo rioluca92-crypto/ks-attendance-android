@@ -383,7 +383,7 @@
             My Entry
           </button>
           <button type="button" onclick="setSupervisorSection('uiSupMenuSec')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
-            Crew Menu
+            Team Management
           </button>
           <button type="button" onclick="setSupervisorSection('uiSupProfileSec')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">
             Profile
@@ -444,7 +444,7 @@
         <div class="grid grid-cols-4 gap-2 text-xs font-bold max-w-xl">
           <button id="uiSupTabManual" type="button" onclick="switchSupMenuTab('uiSupManualPanel')" class="bg-cyan-500 text-slate-950 py-2.5 px-2 rounded-xl">Manual</button>
           <button id="uiSupTabHolidays" type="button" onclick="switchSupMenuTab('uiSupHolidaysPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">Holidays</button>
-          <button id="uiSupTabLogs" type="button" onclick="switchSupMenuTab('uiSupLogsPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">Site Logs</button>
+          <button id="uiSupTabLogs" type="button" onclick="switchSupMenuTab('uiSupLogsPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">Crew Overview</button>
           <button id="uiSupTabHistory" type="button" onclick="switchSupMenuTab('uiSupHistoryPanel')" class="bg-slate-800 text-slate-300 py-2.5 px-2 rounded-xl">My OT</button>
         </div>
 
@@ -573,7 +573,7 @@
     <!-- Mobile Bottom Nav for Supervisor -->
     <nav id="uiSupBottomNav" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0d1522]/95 backdrop-blur border-t border-slate-800 grid grid-cols-3 text-xs font-bold">
       <button id="uiSupNavLanding" type="button" onclick="setSupervisorSection('uiSupLandingSec')" class="py-3 text-cyan-400 border-b-2 border-cyan-400">My Entry</button>
-      <button id="uiSupNavMenu" type="button" onclick="setSupervisorSection('uiSupMenuSec')" class="py-3 text-slate-400 hover:text-white">Menu</button>
+      <button id="uiSupNavMenu" type="button" onclick="setSupervisorSection('uiSupMenuSec')" class="py-3 text-slate-400 hover:text-white" >Team</button>
       <button id="uiSupNavProfile" type="button" onclick="setSupervisorSection('uiSupProfileSec')" class="py-3 text-slate-400 hover:text-white">Profile</button>
     </nav>
   </section>
@@ -605,7 +605,7 @@
         <!-- Title Row -->
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg md:text-xl font-extrabold text-white">Admin / Supervisor Dashboard</h2>
+            <h2 class="text-lg md:text-xl font-extrabold text-white">Admin Control Center</h2>
             <p id="uiAdminDayStatus" class="text-xs text-slate-400">Working Day</p>
           </div>
           <button type="button" onclick="loadAdminDashboard()" class="bg-[#10b981] hover:bg-emerald-400 text-slate-950 font-extrabold px-4 py-2 rounded-xl text-xs shadow transition">
